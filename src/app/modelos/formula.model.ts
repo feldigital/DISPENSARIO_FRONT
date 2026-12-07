@@ -78,7 +78,7 @@ export class FormulaI {
     this.total = 0;
     this.items.forEach((item: ItemFormulaI) => {
       //this.total += item.calcularImporte();
-      this.total += item.cantidad * item.medicamento.valor;
+      this.total += item.cantidad * item.precioUnitario;
     });
     return this.total;
   }

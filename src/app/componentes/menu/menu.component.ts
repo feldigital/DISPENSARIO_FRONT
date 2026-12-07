@@ -53,7 +53,7 @@ tooltipMap: { [key: string]: string | null } = {};
       nombre: 'Seguimiento',
       icon: 'inventory',
       items: [
-        { name:"Pendientes",route:"pendiente",icon:"pending_actions",nivel:2},
+        { name:"Pendientes",route:"pendiente",icon:"pending_actions",nivel:3},
         {name:"Existencias",route:"existencias",icon:"playlist_add_check",nivel:2},        
         {name:"Vencidos",route:"vencidos",icon:"alarm_off",nivel:2},
         {name:"No rotan",route:"norotan",icon:"pause_circle_outline",nivel:2},

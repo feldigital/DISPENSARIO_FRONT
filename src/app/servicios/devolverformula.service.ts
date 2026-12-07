@@ -10,7 +10,7 @@ import { environment } from 'src/environments/environment';
 })
 export class DevolverformulaService {
 
-   private urlEndPoint = environment.apiUrl + '/devolverformula';
+   private urlEndPoint = environment.apiUrl + '/formuladevuelta';
     constructor(private http: HttpClient) { }
 
 
@@ -21,12 +21,22 @@ export class DevolverformulaService {
     return this.http.get<any>(`${this.urlEndPoint}/unica`, { params });
   }
 
+ getDevolucionFormulaIdPaciente(idPaciente: number): Observable<any> {
+    const params = new HttpParams()
+      .set('idPaciente', idPaciente);
+    return this.http.get<any>(`${this.urlEndPoint}/paciente`, { params });
+  }
+
+
   delete(id: number): Observable<void> {
     const params = new HttpParams()
       .set('id', id);
     return this.http.delete<void>(`${this.urlEndPoint}`, { params });
   }
 
+   getCausasDevolucion(): Observable<any> {
+       return this.http.get<any>(`${this.urlEndPoint}/causales`);
+  }
 
 
   createDevolucion(registro: FormulaDevolucionI): Observable<FormulaDevolucionI> {
@@ -39,7 +49,7 @@ export class DevolverformulaService {
     );
   }
 
-  update(registro: FormulaDevolucionI): Observable<FormulaDevolucionI> {
+  updateDevolucion(registro: FormulaDevolucionI): Observable<FormulaDevolucionI> {
     const headers = { 'Content-Type': 'application/json' };
     //console.log(JSON.stringify(registro));
     return this.http.put<FormulaDevolucionI>(this.urlEndPoint, JSON.stringify(registro), { headers }).pipe(
@@ -47,6 +57,13 @@ export class DevolverformulaService {
         return throwError(e);
       })
     );
+  }
+
+   public subirFormula(soporte: File, id: number): Observable<string> {
+    const formData = new FormData();
+    formData.append('soporte', soporte);
+    formData.append('id', id.toString());
+    return this.http.post(`${this.urlEndPoint}/subir`, formData, { responseType: 'text' });
   }
 
 }

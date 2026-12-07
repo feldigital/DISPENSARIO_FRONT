@@ -387,7 +387,6 @@ export class FormulaService {
     const params = new HttpParams()
       .set('idMedicamento', idMedicamento.toString())
       .set('codEps', codEps);
-
     // Especificamos <EpsMedicamentoI> para que TypeScript sepa que viene un objeto, no un array
     return this.http.get<EpsMedicamentoI>(`${this.urlEndPoint}/valormedicamentoventa`, { params }).pipe(
       catchError(e => {

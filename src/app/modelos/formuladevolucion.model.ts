@@ -9,7 +9,7 @@ export class FormulaDevolucionI {
     ips: IpsI;
     medico: MedicoI;
     fecPrescribe: Date;
-    fecSolicitud: Date | null;
+    fecSolicitud: Date;
     paciente: PacienteI;
     idBodega: number;
     fecIngreso: Date;

@@ -5,7 +5,7 @@ import { MedicamentoService } from 'src/app/servicios/medicamento.service';
 import { FormaService } from 'src/app/servicios/forma.service';
 import Swal from 'sweetalert2';
 import { ViaService } from 'src/app/servicios/via.service';
-import { Observable, debounceTime, map, of, switchMap } from 'rxjs';
+import { Observable, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { FfarmaceuticaComponent } from '../ffarmaceutica/ffarmaceutica.component';
 import { VadministracionComponent } from '../vadministracion/vadministracion.component';
@@ -15,6 +15,7 @@ import { BodegaService } from 'src/app/servicios/bodega.service';
 import autoTable, { RowInput } from 'jspdf-autotable';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import jsPDF from 'jspdf';
+import { FormulaService } from 'src/app/servicios/formula.service';
 
 
 @Component({
@@ -43,6 +44,7 @@ export class MedicamentoComponent implements OnInit {
     private servicioBodega: BodegaService,
     private formaservicio: FormaService,    
     private viaservicio: ViaService,
+    private formulaService: FormulaService,
     public dialog: MatDialog
   ) {
     this.cargarRegistros();
@@ -63,7 +65,7 @@ export class MedicamentoComponent implements OnInit {
       .subscribe(results => {
         this.listaregistrosFiltrados = results
       });
-
+/*
 this.generalForm.get('nombrePadre')!.valueChanges
   .pipe(
     debounceTime(300),
@@ -78,7 +80,60 @@ this.generalForm.get('nombrePadre')!.valueChanges
     this.medicamentosFiltradosPadre = results;
   });
 
-  }
+this.generalForm.get('medicamentoPadre')!.valueChanges
+    .pipe(
+      debounceTime(300), // Espera 300 ms después de que el usuario deja de escribir    
+      map(value => {
+            if (typeof value === 'string') {
+              return value.trim().toLowerCase();
+            } else if (value && typeof value === 'object' && 'nombre' in value) {
+              return value.nombre.toLowerCase(); // si ya seleccionó un medicamento
+            } else {
+              return '';
+            }
+          }),    
+      switchMap(query => {
+      if (query.length >= 3 ) {
+          return this.formulaService.filtrarMedicamentos(query);
+      } else {
+        return of([]);
+      }
+    })
+  )
+    .subscribe(results => {
+      this.medicamentosFiltradosPadre = results;
+    });
+*/
+
+    this.generalForm.get('medicamentoPadre')!.valueChanges
+  .pipe(
+    debounceTime(300),
+    map(value => {
+      if (typeof value === 'string') {
+        return value.trim().toLowerCase();
+      } else if (value && typeof value === 'object' && 'nombre' in value) {
+        return value.nombre.trim().toLowerCase();
+      }
+      return '';
+    }),
+    distinctUntilChanged(),
+    switchMap(query => {
+      if (query.length >= 3) {
+        return this.formulaService.filtrarMedicamentos(query);
+      }
+      return of([]);
+    })
+  )
+  .subscribe({
+    next: results => {
+      this.medicamentosFiltradosPadre = Array.isArray(results) ? results : [];
+    },
+    error: err => {
+      console.error('Error filtrando medicamentos:', err);
+      this.medicamentosFiltradosPadre = [];
+    }
+  });
+}
 
   
 displayMedicamento(med: any): string {
@@ -87,14 +142,17 @@ displayMedicamento(med: any): string {
   return typeof med === 'string' ? med : (med.nombre || '');
 }
 
+
 seleccionarPadre(event: MatAutocompleteSelectedEvent): void {
   const medicamentoSeleccionado = event.option.value;
   if (medicamentoSeleccionado) {
-    // Guardamos el ID en el campo que se envía al DTO
-    this.generalForm.patchValue({
-      idPadre: medicamentoSeleccionado.idMedicamento,
-      nombrePadre: medicamentoSeleccionado.nombre // Para que se vea en el input
-    });
+    this.generalForm.patchValue(
+      {
+        idPadre: medicamentoSeleccionado.idMedicamento,
+        nombrePadre: medicamentoSeleccionado.nombre
+      },
+      { emitEvent: false }
+    );
   }
 }
   
@@ -115,7 +173,6 @@ buscarMedicamentos(filterValue: string): Observable<any[]> {
   
 
   cargarRegistros() {
-
     // Mostrar spinner mientras carga
     Swal.fire({
       title: 'Cargando registros...',
@@ -125,7 +182,6 @@ buscarMedicamentos(filterValue: string): Observable<any[]> {
         Swal.showLoading();
       }
     });
-
     this.servicio.getRegistros()
       .subscribe((resp: any) => {
         this.listaregistros = resp.sort((a: any, b: any) => a.nombre.localeCompare(b.nombre));;
@@ -181,8 +237,8 @@ buscarMedicamentos(filterValue: string): Observable<any[]> {
         agotado: [false],
         controlado: [false],
         enseguimiento: [false],        
-        idPadre: [null],        
-        nombrePadre:[''],
+        //medicamentoPadre: [null],   
+       
 
       });
   }
@@ -190,8 +246,7 @@ buscarMedicamentos(filterValue: string): Observable<any[]> {
 
 
   mostrarRegistro(itemt: any) {
-    this.nombrebtn = "Actualizar"
-    
+    this.nombrebtn = "Actualizar"    
     this.generalForm.patchValue({
       idMedicamento: itemt.idMedicamento,
       nombre: itemt.nombre,
@@ -210,8 +265,7 @@ buscarMedicamentos(filterValue: string): Observable<any[]> {
       agotado: itemt.agotado,
       controlado: itemt.controlado,
       enseguimiento: itemt.enseguimiento,
-      idPadre: itemt.idPadre,
-      nombrePadre: itemt.nombrePadre,
+      medicamentoPadre: itemt.medicamentoPadre,
       // listFilter: '',      
     })
   }
@@ -273,9 +327,7 @@ buscarMedicamentos(filterValue: string): Observable<any[]> {
         );
       }
       else {
-
         this.servicio.update(this.generalForm.value).subscribe(ciclo => {
-
           this.cargarRegistros();
           Swal.fire({
             icon: 'success',

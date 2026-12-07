@@ -19,7 +19,6 @@
                 <input type="text" (keyup.enter)="buscarDocumento()" formControlName="paciente" class="form-control"
                   style="font-size: 13px;" placeholder="Ej: 10203040"
                   [class.is-invalid]="facturaForm.get('paciente')?.invalid && facturaForm.get('paciente')?.touched">
-
                 <button
                   class="btn border-0 shadow-sm d-inline-flex align-items-center justify-content-center px-3 btn-buscar-premium"
                   type="button" (click)="buscarDocumento()" matTooltip="Consultar documento en base de datos">
@@ -33,7 +32,6 @@
 
             <!-- Datos Dinámicos del Paciente (Si está cargado)   -->
             <ng-container *ngIf="mostrarComponente">
-
               <div class="col-auto position-relative">
                 <!-- Avatar dinámico con color rojo y Tooltip explicativo si es PAVE -->
                 <div class="avatar-circle-sm"
@@ -166,7 +164,7 @@
         </div>
       </div>
 
-      <!-- ========================================== -->
+     <!-- ========================================== -->
       <!-- PANEL 2: DATOS DE LA FÓRMULA               -->
       <!-- ========================================== -->
       <div class="card shadow-sm border-0 mb-1 bg-gradient-patient">
@@ -195,6 +193,9 @@
                   option.nombre }}</mat-option>
               </mat-autocomplete>
             </div>
+            
+
+          
 
             <!-- Médico Autocomplete -->
             <div class="col-md-4">
@@ -235,116 +236,187 @@
           </div>
         </div>
       </div>
-
-
     </div>
 
 
-
+    <!-- ========================================== -->
+    <!-- NUEVA SECCIÓN DE CAUSALES Y OBSERVACIONES  -->
+    <!-- ========================================== -->
     <div class="devolucion-container">
-  <!-- Header compacto -->
-  <div class="card-header">
-    <div class="header-content">
-      <div class="header-title-group">
-        <span class="material-icons header-icon">assignment_return</span>
-        <div>
-          <h2>Devolución de Fórmula Médica</h2>
-          <p>Seleccione las causales correspondientes de acuerdo a la Resolución 2200 de 2005.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card-body">
-    <div class="section-title">
-      <span class="material-icons">rule</span>
-      <span>Causales de Devolución</span>
-    </div>
-
-    <!-- Mensaje de Error si no ha seleccionado ninguna causal -->
-    <div class="alert-error animate-fade-in" *ngIf="errorCausales">
-      <span class="material-icons">error_outline</span>
-      <span>Debe seleccionar al menos una causal de devolución para continuar.</span>
-    </div>
-
-    <!-- Grid de Tarjetas Acomodado a Ancho Completo -->
-    <div class="causales-grid">
-      <div 
-        *ngFor="let causa of causasList" 
-        class="causa-card" 
-        [class.selected]="causa.selected"
-        (click)="toggleCausa(causa)"
-      >
-        <div class="checkbox-wrapper">
-          <input 
-            type="checkbox" 
-            [id]="causa.id" 
-            [(ngModel)]="causa.selected" 
-            (click)="$event.stopPropagation()"
-            (change)="onCausaChange(causa)"
-          >
-        </div>
-        <label [for]="causa.id" class="causa-label">{{ causa.label }}</label>
-      </div>
-    </div>
-
-    <!-- Sección de Entradas Adicionales distribuidas horizontalmente -->
-    <div class="inputs-row">
-      <!-- Campo "Otro" condicional con validación -->
-      <div class="otro-container animate-fade-in" *ngIf="isOtroSelected()" [class.full-width]="!isOtroSelected()">
-        <label for="otraCausaInput" class="form-label text-blue-900">
-          <span class="material-icons text-blue-600">edit_note</span>
-          Especifique la otra causa de devolución <span class="required">*</span>
-        </label>
-
-        <input 
-          type="text" 
-          id="otraCausaInput" 
-          class="form-control" 
-          [class.is-invalid]="errorOtraCausa"
-          [(ngModel)]="otraCausaTexto" 
-          (input)="onInputOtroChange()"
-          placeholder="Escriba detalladamente la razón de la devolución..."
-        >
-
-        <div class="text-error" *ngIf="errorOtraCausa">
-          <span class="material-icons">warning</span>
-          <span>Por favor, especifique la descripción de la causa seleccionada.</span>
+      <!-- Header compacto -->
+      <div class="card-header">
+        <div class="header-content">
+          <div class="header-title-group">
+            <span class="material-icons header-icon">assignment_return</span>
+            <div>
+              <h2>Devolución de Fórmula Médica</h2>
+              <p>Seleccione las causales correspondientes de acuerdo a la Resolución 2200 de 2005.</p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Campo de Observaciones Generales -->
-      <div class="observaciones-container" [class.flex-grow]="!isOtroSelected()">
-        <label for="observaciones" class="form-label">
-          <span class="material-icons">notes</span>
-          Observaciones Adicionales
-        </label>
-        <textarea 
-          id="observaciones" 
-          [rows]="isOtroSelected() ? 2 : 2" 
-          class="form-control" 
-          [(ngModel)]="observaciones"
-          placeholder="Añada notas aclaratorias para la auditoría o el prescriptor..."
-        ></textarea>
+      <div class="card-body">
+        <div class="section-title">
+          <span class="material-icons">rule</span>
+          <span>Causales de Devolución</span>
+        </div>
+
+        <!-- Mensaje de Error si no ha seleccionado ninguna causal (Vinculado al FormArray) -->
+        <div class="alert-error animate-fade-in"
+          *ngIf="facturaForm.get('causasDevolucion')?.invalid && facturaForm.get('causasDevolucion')?.touched">
+          <span class="material-icons">error_outline</span>
+          <span>Debe seleccionar al menos una causal de devolución para continuar.</span>
+        </div>
+
+        <!-- Grid de Tarjetas con Carga Dinámica desde la BD y FormArray -->
+        <div class="causales-grid" formArrayName="causasDevolucion">
+          <div *ngFor="let causal of lcausasDisponibles; let i = index" class="causa-card"
+            [class.selected]="facturaForm.get('causasDevolucion')?.get(i.toString())?.value">
+            <div class="checkbox-wrapper">
+              <input type="checkbox" [formControlName]="i" [id]="'causa_' + causal.id">
+            </div>
+            <label [for]="'causa_' + causal.id" class="causa-label">{{ causal.nombre }}</label>
+          </div>
+        </div>
+
+        <!-- Sección de Entradas Adicionales distribuidas horizontalmente -->
+        <div class="inputs-row">
+          <!-- Campo "Otro" condicional con validación reactiva -->
+          <div class="otro-container animate-fade-in" *ngIf="isOtroSelected()" [class.full-width]="!isOtroSelected()">
+            <label for="otraCausaInput" class="form-label text-blue-900">
+              <span class="material-icons text-blue-600">edit_note</span>
+              Especifique la otra causa de devolución <span class="required">*</span>
+            </label>
+
+            <input type="text" id="otraCausaInput" class="form-control" [class.is-invalid]="errorOtraCausa"
+              formControlName="otraCausa" (input)="onInputOtroChange()"
+              placeholder="Escriba detalladamente la razón de la devolución...">
+
+            <div class="text-error" *ngIf="errorOtraCausa">
+              <span class="material-icons">warning</span>
+              <span>Por favor, especifique la descripción de la causa seleccionada.</span>
+            </div>
+          </div>
+
+          <!-- Campo de Observaciones Generales (Conectado al FormGroup) -->
+          <div class="observaciones-container" [class.flex-grow]="!isOtroSelected()">
+            <label for="observaciones" class="form-label">
+              <span class="material-icons">notes</span>
+              Especifique las observaciones detalladas.
+            </label>
+            <textarea id="observaciones" formControlName="observacion" [rows]="isOtroSelected() ? 2 : 2"
+              class="form-control" style="text-transform: uppercase;" 
+              placeholder="Añada notas aclaratorias para la auditoría o el prescriptor..."></textarea>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Pie de Tarjeta con Botones de Acción -->
+      <div class="card-footer">
+        <button type="button" class="btn btn-secondary" (click)="cancelar()">
+          Limpiar
+        </button>
+        <button type="button" class="btn btn-primary" (click)="guardarDevolucion()">
+          <span class="material-icons"> {{ nombrebtn === 'Actualizar' ? 'edit' : 'save' }}</span>
+          {{ nombrebtn }}
+        </button>
       </div>
     </div>
-  </div>
-
-  <!-- Pie de Tarjeta con Botones de Acción -->
-  <div class="card-footer">
-    <button type="button" class="btn btn-secondary" (click)="cancelar()">
-      Cancelar
-    </button>
-    <button type="button" class="btn btn-primary" (click)="guardarDevolucion()">
-      <span class="material-icons">check_circle</span>
-      Confirmar Devolución
-    </button>
-  </div>
-</div>
 
   </form>
-
-
   <hr class="my-2 opacity-10">
+
+
+
+  <div class="alert alert-info my-2" *ngIf="listaDevoluciones?.length == 0">
+    No hay devoluciones de formulas asociadas a este paciente para mostrar!
+  </div>
+
+  <div *ngIf="listaDevoluciones?.length > 0">
+    <table class="table table-striped table-hover table-sm">
+      <thead class="thead-colored">
+        <tr>
+          <th>PDF </th>
+          <th>Nro. Devol</th>
+          <th>F. Prescripción</th>
+          <th>IPS prescribe </th>
+          <th>Medico prescribe </th>
+          <th>Fecha y hora devolucion</th>
+          <th>Funcionario devolución</th>
+          <th>...</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let itemt of listaDevoluciones let i= index">
+
+          <td>
+            <div *ngIf="itemt.editingSoporte">
+              <input type="file" (change)="onFileSelected($event,itemt)" />
+            </div>
+            <mat-icon *ngIf="!itemt.urlFormula && !itemt.editingSoporte" class="pointer-cursor"
+              title="Adicionar soporte pdf de la formula" [ngStyle]="{'font-size': '18px', 'color':'#009A94'}"
+              (click)="editarSoporte(itemt)">
+              add_circle
+            </mat-icon>
+            <mat-icon *ngIf="itemt.urlFormula && !itemt.editingSoporte" title="Gestión pdf formula"
+              class="pointer-cursor" [ngStyle]="{'font-size': '18px', 'color':'#009A94'}"
+              [matMenuTriggerFor]="menu">attach_file</mat-icon>
+
+            <mat-icon *ngIf="itemt.editingSoporte" title="Cancelar" class="pointer-cursor" title="Cancelar edición"
+              [ngStyle]="{'color':'orange'}" (click)="cancelSoporte(itemt)">clear</mat-icon>
+
+            <mat-menu #menu="matMenu">
+              <button (click)="verArchivo(itemt.urlFormula)" mat-menu-item>
+                <mat-icon [ngStyle]="{'color':'#2BB6D7'}">attach_file</mat-icon>
+                <span>Ver pdf formula</span>
+              </button>
+              <button (click)="editarSoporte(itemt)" mat-menu-item>
+                <mat-icon [ngStyle]="{'color':'orange'}">repeat</mat-icon>
+                <span>Reemplazar pdf formula</span>
+              </button>
+            </mat-menu>
+          </td>
+          <td>{{itemt.id}}</td>
+          <td>{{itemt.fecPrescribe | date: 'dd/MM/yyyy'}}</td>
+          <td>{{itemt.ips.nombre}}</td>
+          <td>{{itemt.medico.nombre}}</td>
+          <td>{{itemt.fecSolicitud | date: 'dd/MM/yyyy : hh:mm'}}</td>
+          <td>{{itemt.funcionariocreaformula}}</td>
+          <td>
+            <div style="display: flex; align-items: center; ">
+
+              <mat-icon title="Detalles de la devolución" class="pointer-cursor"
+                [ngStyle]="{'font-size': '20px','color':'#2BB6D7'}"
+                (click)="verResumenDevolucionDesdeItem(itemt)">playlist_add</mat-icon>
+
+              <mat-icon title="Imprimir tirilla de la devolución" class="pointer-cursor"
+                [ngStyle]="{'font-size': '20px','color':'#009A94'}" (click)="imprimirDovolucion(itemt)">print</mat-icon>
+
+              <mat-icon title="mas gestion" class="pointer-cursor" [matMenuTriggerFor]="menue"
+                [ngStyle]="{'font-size': '20px', 'color':'#009A94'}">...</mat-icon>
+
+              <mat-menu #menue="matMenu">
+
+
+                <button mat-menu-item (click)="mostrarRegistro(itemt)">
+                  <mat-icon title="Editar la devolución" class="pointer-cursor"
+                    [ngStyle]="{'font-size': '20px','color':'#009A94'}">edit</mat-icon>
+                  <span>Editar la devolución</span>
+                </button>
+                <button mat-menu-item (click)="eliminarRegistro(itemt)">
+                  <mat-icon title="Eliminar la devolucion" class="pointer-cursor"
+                    [ngStyle]="{'font-size': '20px','color':'red'}">delete_sweep</mat-icon>
+                  <span>Eliminar la devolucion</span>
+                </button>
+              </mat-menu>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
 
 </div>

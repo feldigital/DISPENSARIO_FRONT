@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormulaI } from 'src/app/modelos/formula.model';
 import { PacienteService } from 'src/app/servicios/paciente.service';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, lastValueFrom, of } from 'rxjs';
 import { map, debounceTime, switchMap } from 'rxjs/operators';
 import { FormulaService } from 'src/app/servicios/formula.service';
 import { MedicamentoI } from 'src/app/modelos/medicamento.model';
@@ -131,10 +131,10 @@ export class EditformulaComponent implements OnInit {
       if (formulaId) {
         // Procesar la formula formulaService 
         this.formulaService.getFormulaId(formulaId).subscribe(reg => {
-          this.formula = reg;         
+          this.formula = reg;
           if (reg) {
             this.formula.items = this.formula.items.map((item: any) => ({
-              ...item,              
+              ...item,
               editing: false,
               fechaPqrs: this.formatearFechaISO(item.fechaPqrs), // Formatea la fecha individual
               canalPqrs: this.formatearCanal(item.canalPqrs), // Formatea el canal de la pqrs
@@ -148,7 +148,7 @@ export class EditformulaComponent implements OnInit {
           }
 
           this.mostrarComponente = true;
-          this.botonActivo=true;
+          this.botonActivo = true;
           this.pacienteActual = reg.paciente;
           this.mostrarRegistro(reg);
           this.facturaForm.get('cobroCM')?.setValue(this.cobroCuotaModeradora());
@@ -161,18 +161,18 @@ export class EditformulaComponent implements OnInit {
 
     });
 
-     this.facturaForm.get('medico')!.valueChanges
+    this.facturaForm.get('medico')!.valueChanges
       .pipe(
         debounceTime(300),
-       map(value => {
-      if (typeof value === 'string') {
-        return value.trim().toLowerCase();
-      } else if (value && typeof value === 'object' && 'nombre' in value) {
-        return value.nombre.toLowerCase(); // si ya seleccionó un medicamento
-      } else {
-        return '';
-      }
-    }),
+        map(value => {
+          if (typeof value === 'string') {
+            return value.trim().toLowerCase();
+          } else if (value && typeof value === 'object' && 'nombre' in value) {
+            return value.nombre.toLowerCase(); // si ya seleccionó un medicamento
+          } else {
+            return '';
+          }
+        }),
         switchMap(query => this.medicoService.filtrarMedicos(query))
       )
       .subscribe(results => {
@@ -183,44 +183,44 @@ export class EditformulaComponent implements OnInit {
     this.facturaForm.get('ips')!.valueChanges
       .pipe(
         debounceTime(300), // Espera 300 ms después de que el usuario deja de escribir
-       map(value => {
-      if (typeof value === 'string') {
-        return value.trim().toLowerCase();
-      } else if (value && typeof value === 'object' && 'nombre' in value) {
-        return value.nombre.toLowerCase(); // si ya seleccionó un medicamento
-      } else {
-        return '';
-      }
-    }),
+        map(value => {
+          if (typeof value === 'string') {
+            return value.trim().toLowerCase();
+          } else if (value && typeof value === 'object' && 'nombre' in value) {
+            return value.nombre.toLowerCase(); // si ya seleccionó un medicamento
+          } else {
+            return '';
+          }
+        }),
         switchMap(query => this.ipsService.filtrarIpss(query))
       )
       .subscribe(results => {
         this.ipsFiltrados = results;
       });
 
-this.facturaForm.get('medicamento')!.valueChanges
-  .pipe(
-    debounceTime(300),
-     map(value => {
-      if (typeof value === 'string') {
-        return value.trim().toLowerCase();
-      } else if (value && typeof value === 'object' && 'nombre' in value) {
-        return value.nombre.toLowerCase(); // si ya seleccionó un medicamento
-      } else {
-        return '';
-      }
-    }),
-    switchMap(query => {
-      if (query.length >= 3 && this.pacienteActual?.eps?.codigo) {
-        return this.formulaService.filtrarMedicamentosEps(query, this.pacienteActual.eps.codigo);
-      } else {
-        return of([]);
-      }
-    })
-  )
-  .subscribe(results => {
-    this.medicamentosFiltrados = results;
-  });
+    this.facturaForm.get('medicamento')!.valueChanges
+      .pipe(
+        debounceTime(300),
+        map(value => {
+          if (typeof value === 'string') {
+            return value.trim().toLowerCase();
+          } else if (value && typeof value === 'object' && 'nombre' in value) {
+            return value.nombre.toLowerCase(); // si ya seleccionó un medicamento
+          } else {
+            return '';
+          }
+        }),
+        switchMap(query => {
+          if (query.length >= 3 && this.pacienteActual?.eps?.codigo) {
+            return this.formulaService.filtrarMedicamentosEps(query, this.pacienteActual.eps.codigo);
+          } else {
+            return of([]);
+          }
+        })
+      )
+      .subscribe(results => {
+        this.medicamentosFiltrados = results;
+      });
 
     let bodegaString = sessionStorage.getItem("bodega");
     let bodega = parseInt(bodegaString !== null ? bodegaString : "0", 10);
@@ -342,9 +342,9 @@ this.facturaForm.get('medicamento')!.valueChanges
     this.formula = new FormulaI();
     this.pacienteActual = {};
     this.mostrarComponente = false;
-    this.botonActivo=false;
-    this.formulaService.getFormulaId(this.facturaForm.get('idFormula')!.value).subscribe(reg => {      
-      if (reg) {       
+    this.botonActivo = false;
+    this.formulaService.getFormulaId(this.facturaForm.get('idFormula')!.value).subscribe(reg => {
+      if (reg) {
         this.formula = reg;
         console.log(reg);
         //this.formula = Object.assign(new FormulaI(), reg);
@@ -363,9 +363,9 @@ this.facturaForm.get('medicamento')!.valueChanges
         });
 
         this.mostrarComponente = true;
-        this.botonActivo=true;
+        this.botonActivo = true;
         this.pacienteActual = reg.paciente;
-       
+
         // 👉 Rellenar el formulario con los datos del paciente
         this.facturaForm.patchValue({
           direccion: this.pacienteActual.direccion,
@@ -374,7 +374,7 @@ this.facturaForm.get('medicamento')!.valueChanges
           barrio: this.pacienteActual.barrio,
           email: this.pacienteActual.email
         });
-       
+
         this.mostrarRegistro(reg);
         this.ValidaPaciente();
         this.facturaForm.get('cobroCM')?.setValue(this.cobroCuotaModeradora());
@@ -460,7 +460,7 @@ this.facturaForm.get('medicamento')!.valueChanges
     return producto ? producto.nombre.toString() : '';
   }
 
-  async seleccionarMedicamento(event: MatAutocompleteSelectedEvent): Promise<void>  {
+  async seleccionarMedicamento(event: MatAutocompleteSelectedEvent): Promise<void> {
     let medicamento = event.option.value;
     let bodega = parseInt(sessionStorage.getItem("bodega") || "0", 10);
     // Verifica que tanto el medicamento como el paciente estén definidos
@@ -469,12 +469,22 @@ this.facturaForm.get('medicamento')!.valueChanges
       return;
     }
 
-    let codEps = this.pacienteActual?.eps?.codEps; // Ajusta según tu modelo de paciente
+    const existeEnBodega = await this.existenciaAcutal(medicamento.idMedicamento, bodega);
+    if (!existeEnBodega) {
+      Swal.fire({
+        icon: 'error',
+        title: 'MEDICAMENTO NO ASIGNADO EN DISPENSARIO',
+        text: `El medicamento ${medicamento.nombre} no está asignado a la bodega ${this.bodegaActual?.nombre ?? ''}; solicite que se lo agreguen para su uso.`
+      });
+      this.facturaForm.get('medicamento')?.reset();
+      return; // 🚫 Detener siNO ESTA ASIGNADO A LA BODEGA 
+    }
+
+    let codEps = this.pacienteActual?.eps?.codigo; // Ajusta según tu modelo de paciente
     this.medicamentoEntegadoMenos30Dias(medicamento.idMedicamento, this.pacienteActual.idPaciente);
     if (this.existeItem(medicamento.idMedicamento)) {
       this.incrementaCantidad(medicamento.idMedicamento);
     } else {
-
       let nuevoItem = new ItemFormulaI();
       nuevoItem.medicamento = medicamento;
 
@@ -485,13 +495,13 @@ this.facturaForm.get('medicamento')!.valueChanges
         const resEps = await firstValueFrom(this.formulaService.getValorventaMedicamentosEps(medicamento.idMedicamento, codEps));
         const valorEps = resEps.valorVenta || 0;
         // Si resEps.valorVenta existe y es mayor a 0, lo usa. Si es 0, null o undefined, usa medicamento.valor
-        nuevoItem.precioAplicado = (resEps && resEps.valorVenta > 0)
-          ? resEps.valorVenta
+        nuevoItem.precioUnitario = (resEps && valorEps > 0)
+          ? valorEps
           : medicamento.valor;
 
       } catch (error) {
         // Si falla (404 o error), usamos el valor por defecto (compra)
-        nuevoItem.precioAplicado = medicamento.valor;
+        nuevoItem.precioUnitario = medicamento.valor;
       }
 
 
@@ -504,7 +514,7 @@ this.facturaForm.get('medicamento')!.valueChanges
 
       this.formula.items = this.formula.items || [];  // Asegúrate de que items esté inicializado
       this.formula.items.push(nuevoItem);
-      this.existenciaAcutal(medicamento.idMedicamento, bodega);
+
 
       if (medicamento.desabastecido || medicamento.agotado) {
         Swal.fire({
@@ -519,15 +529,24 @@ this.facturaForm.get('medicamento')!.valueChanges
     this.facturaForm.get('medicamento')?.reset();
   }
 
-  existenciaAcutal(idMedicamento: number, idBodega: number) {
-    this.medicamentoService.getMedicamentoBodega(idMedicamento, idBodega).subscribe(
-      (existencia: any) => {
-        this.existencias[idMedicamento] = existencia.cantidad;
-      },
-      (error: any) => {
-        console.error('Error fetching existencia:', error);
+  async existenciaAcutal(idMedicamento: number, idBodega: number): Promise<boolean> {
+    try {
+      const existencia: any = await lastValueFrom(
+        this.medicamentoService.getMedicamentoBodega(idMedicamento, idBodega)
+      );
+
+      if (!existencia) {
+        this.existencias[idMedicamento] = 0;
+        return false;
       }
-    );
+
+      this.existencias[idMedicamento] = existencia.cantidad ?? 0;
+      return true;
+    } catch (error: any) {
+      console.error('Error fetching existencia:', error);
+      this.existencias[idMedicamento] = 0;
+      return false;
+    }
   }
 
   actualizarCantidad(id: number, event: any): void {
@@ -538,7 +557,7 @@ this.facturaForm.get('medicamento')!.valueChanges
     this.formula.items = this.formula.items.map((item: ItemFormulaI) => {
       if (id === item.medicamento.idMedicamento) {
         item.cantidad = cantidad;
-        item.importe = item.cantidad * item.medicamento.valor;
+        item.importe = item.cantidad * item.precioUnitario;
         this.formula.total = 0//this.formula.calcularGranTotal();
 
 
@@ -556,7 +575,7 @@ this.facturaForm.get('medicamento')!.valueChanges
         if (item.habilitarCantidad) {
           this.calcularCantidad(item);
         } // Recalcular la cant   
-        item.importe = item.cantidad * item.medicamento.valor;
+        item.importe = item.cantidad * item.precioUnitario;
         this.formula.total = 0;//this.formula.calcularGranTotal();         
       }
       return item;
@@ -577,7 +596,7 @@ this.facturaForm.get('medicamento')!.valueChanges
         if (item.habilitarCantidad) {
           this.calcularCantidad(item);
         } // Recalcular la cant
-        item.importe = item.cantidad * item.medicamento.valor;
+        item.importe = item.cantidad * item.precioUnitario;
         this.formula.total = 0;//this.formula.calcularGranTotal();
       }
       return item;
@@ -599,7 +618,7 @@ this.facturaForm.get('medicamento')!.valueChanges
     this.formula.items = this.formula.items.map((item: ItemFormulaI) => {
       if (id === item.medicamento.idMedicamento) {
         ++item.cantidad;
-        item.importe = item.cantidad * item.medicamento.valor;
+        item.importe = item.cantidad * item.precioUnitario;
         this.formula.total = 0;//this.formula.calcularGranTotal();
       }
       return item;
@@ -686,7 +705,7 @@ this.facturaForm.get('medicamento')!.valueChanges
           confirmButtonText: 'Confirmar!',
         }).then((result) => {
           if (result.isConfirmed) {
-            this.editFormula();            
+            this.editFormula();
           }
         });
       } else {
@@ -716,10 +735,10 @@ this.facturaForm.get('medicamento')!.valueChanges
     this.formula.fechaEditformula = new Date(); // Asignar fecha actual
 
     // actualizar los datos de EPS si hubo cambio de paciente
-    if( this.pacienteActual?.idPaciente === this.pacienteNuevo?.idPaciente){
-    this.formula.codEps=this.pacienteNuevo.eps.codigo;
-    this.formula.regimen= this.pacienteNuevo.regimen;
-    this.formula.categoria= this.pacienteNuevo.categoria.codigo;
+    if (this.pacienteActual?.idPaciente === this.pacienteNuevo?.idPaciente) {
+      this.formula.codEps = this.pacienteNuevo.eps.codigo;
+      this.formula.regimen = this.pacienteNuevo.regimen;
+      this.formula.categoria = this.pacienteNuevo.categoria.codigo;
     }
 
     this.formula.observacion = this.facturaForm.get('observacion')?.value;
@@ -740,35 +759,35 @@ this.facturaForm.get('medicamento')!.valueChanges
       ...item,
       itemsEntrega: [], // Anular entregas
     }));
-    this.botonActivo=false;
+    this.botonActivo = false;
     this.formulaService.update(formulaEditada).subscribe(resp => {
       Swal.fire({
         icon: 'success',
         title: `Ok`,
         text: `La formula ha sido actualizado correctamente!`,
       }).then(() => {
-    if (!this.tieneAcceso(4)) {
-      this.router.navigate(['/menu/formula', this.formula.paciente.idPaciente]);
-    }
-  });
+        if (!this.tieneAcceso(4)) {
+          this.router.navigate(['/menu/formula', this.formula.paciente.idPaciente]);
+        }
+      });
 
     },
       err => {
-     //     Swal.fire({
-     //     icon: 'error',
-     //     title: 'Error...',
-     //     text: 'No se pudo guardar la formula en la base de datos!',
-     //     footer: err.mensaje
-     //       })
-      Swal.fire({
-        icon: 'success',
-        title: `Ok`,
-        text: `La formula ha sido actualizado correctamente!`      
+        //     Swal.fire({
+        //     icon: 'error',
+        //     title: 'Error...',
+        //     text: 'No se pudo guardar la formula en la base de datos!',
+        //     footer: err.mensaje
+        //       })
+        Swal.fire({
+          icon: 'success',
+          title: `Ok`,
+          text: `La formula ha sido actualizado correctamente!`
         }).then(() => {
-    if (!this.tieneAcceso(4)) {
-      this.router.navigate(['/menu/formula', this.formula.paciente.idPaciente]);
-    }
-  });
+          if (!this.tieneAcceso(4)) {
+            this.router.navigate(['/menu/formula', this.formula.paciente.idPaciente]);
+          }
+        });
       }
     );
   }
@@ -974,91 +993,91 @@ this.facturaForm.get('medicamento')!.valueChanges
 
 
   public editarPqrs(itemt: any) {
-      this.formula.items.forEach((p: any) => p.editing = false);
-      itemt.editing = true;
-    
+    this.formula.items.forEach((p: any) => p.editing = false);
+    itemt.editing = true;
+
 
   }
- public cancelEdicion(itemt: any) {
+  public cancelEdicion(itemt: any) {
     itemt.editing = false;
   }
 
- formatearFechaISO(fecha: string | Date | null): string {
-  if (!fecha) {
-    return '';
-  }
-  const dateObj = typeof fecha === 'string' ? new Date(fecha) : fecha;
-  if (isNaN(dateObj.getTime())) {
-    return '';
-  }
-  // Formato YYYY-MM-DD
-  return dateObj.toISOString().split('T')[0];
-}
-
-formatearCanal(valor: any): string {
-  return (typeof valor === 'string' && valor !== null) ? valor.trim() : '';
-}
-
- aplicarPQRSATodos(itemt: any) {
-  if (!itemt.canalPqrs ||  !itemt.fechaPqrs ) {
-    Swal.fire('Campos incompletos', 'Por favor complete todos los campos antes de guardar.', 'warning');
-    return;
-  }
-  
- // Validar que la fecha de vencimiento no sea menor a la fecha actual
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0); // Eliminar hora para comparar solo fecha
-  const fechaPqrsDigitada = new Date(itemt.fechaPqrs);
-  fechaPqrsDigitada.setHours(0, 0, 0, 0);
-
-  if (fechaPqrsDigitada > hoy) {
-    Swal.fire('Fecha de la PQRS inválida', 'La fecha de la PQRS no puede ser mayor a la fecha actual.', 'error');
-    return;
+  formatearFechaISO(fecha: string | Date | null): string {
+    if (!fecha) {
+      return '';
+    }
+    const dateObj = typeof fecha === 'string' ? new Date(fecha) : fecha;
+    if (isNaN(dateObj.getTime())) {
+      return '';
+    }
+    // Formato YYYY-MM-DD
+    return dateObj.toISOString().split('T')[0];
   }
 
-   // ✅ Actualizar directamente sobre los objetos existentes
-  this.formula.items.forEach(item => {
-    item.canalPqrs = itemt.canalPqrs;
-    item.fechaPqrs = itemt.fechaPqrs;
-  });
-itemt.editing=false;
-   Swal.fire({
-            icon: 'success',
-            title: 'PQRS ingresada a toda la Formula',
-            text: `La PQRS se asigno exitosamente a todos los medicamentos de la formula, recuerde actualizar la formula para que el cambio persista en base de datos`,
-          });
-
-}
-
-aplicarPQRS(itemt: any) {
-   if (!itemt.canalPqrs ||  !itemt.fechaPqrs ) {
-    Swal.fire('Campos incompletos', 'Por favor complete todos los campos antes de guardar.', 'warning');
-    return;
-  }
-  
- // Validar que la fecha de vencimiento no sea menor a la fecha actual
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0); // Eliminar hora para comparar solo fecha
-  const fechaPqrsDigitada = new Date(itemt.fechaPqrs);
-  fechaPqrsDigitada.setHours(0, 0, 0, 0);
-
-  if (fechaPqrsDigitada > hoy) {
-    Swal.fire('Fecha de la PQRS inválida', 'La fecha de la PQRS no puede ser mayor a la fecha actual.', 'error');
-    return;
+  formatearCanal(valor: any): string {
+    return (typeof valor === 'string' && valor !== null) ? valor.trim() : '';
   }
 
-  itemt.editing=false;
-   Swal.fire({
-            icon: 'success',
-            title: 'PQRS ingresada',
-            text: `La PQRS se asigno exitosamente al medicamento, recuerde actualizar la formula para que el cambio persista en base de datos`,
-          });
+  aplicarPQRSATodos(itemt: any) {
+    if (!itemt.canalPqrs || !itemt.fechaPqrs) {
+      Swal.fire('Campos incompletos', 'Por favor complete todos los campos antes de guardar.', 'warning');
+      return;
+    }
 
-  
-}
+    // Validar que la fecha de vencimiento no sea menor a la fecha actual
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0); // Eliminar hora para comparar solo fecha
+    const fechaPqrsDigitada = new Date(itemt.fechaPqrs);
+    fechaPqrsDigitada.setHours(0, 0, 0, 0);
+
+    if (fechaPqrsDigitada > hoy) {
+      Swal.fire('Fecha de la PQRS inválida', 'La fecha de la PQRS no puede ser mayor a la fecha actual.', 'error');
+      return;
+    }
+
+    // ✅ Actualizar directamente sobre los objetos existentes
+    this.formula.items.forEach(item => {
+      item.canalPqrs = itemt.canalPqrs;
+      item.fechaPqrs = itemt.fechaPqrs;
+    });
+    itemt.editing = false;
+    Swal.fire({
+      icon: 'success',
+      title: 'PQRS ingresada a toda la Formula',
+      text: `La PQRS se asigno exitosamente a todos los medicamentos de la formula, recuerde actualizar la formula para que el cambio persista en base de datos`,
+    });
+
+  }
+
+  aplicarPQRS(itemt: any) {
+    if (!itemt.canalPqrs || !itemt.fechaPqrs) {
+      Swal.fire('Campos incompletos', 'Por favor complete todos los campos antes de guardar.', 'warning');
+      return;
+    }
+
+    // Validar que la fecha de vencimiento no sea menor a la fecha actual
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0); // Eliminar hora para comparar solo fecha
+    const fechaPqrsDigitada = new Date(itemt.fechaPqrs);
+    fechaPqrsDigitada.setHours(0, 0, 0, 0);
+
+    if (fechaPqrsDigitada > hoy) {
+      Swal.fire('Fecha de la PQRS inválida', 'La fecha de la PQRS no puede ser mayor a la fecha actual.', 'error');
+      return;
+    }
+
+    itemt.editing = false;
+    Swal.fire({
+      icon: 'success',
+      title: 'PQRS ingresada',
+      text: `La PQRS se asigno exitosamente al medicamento, recuerde actualizar la formula para que el cambio persista en base de datos`,
+    });
 
 
-guardarDatosContacto() {
+  }
+
+
+  guardarDatosContacto() {
     // Obtener y limpiar los valores del formulario
     this.pacienteActual.celularPrincipal = String(this.facturaForm.get('celularPrincipal')!.value || '').trim();
     this.pacienteActual.celularSecundario = String(this.facturaForm.get('celularSecundario')!.value || '').trim();
@@ -1115,7 +1134,7 @@ guardarDatosContacto() {
     this.editarContacto = false;
   }
 
-  
+
   cancelarEdicionContacto() {
     this.editarContacto = false;
   }
@@ -1134,19 +1153,19 @@ guardarDatosContacto() {
     return regex.test(email);
   }
 
-  
+
   verArchivo() {
     // Si la URL es pública o accesible, se abre en nueva pestaña
     if (!this.formula?.urlFormula) {
-    Swal.fire({
-      icon: 'warning',
-      title: 'Sin soporte',
-      text: 'Esta fórmula no tiene un documento de soporte asociado.'
-    });
-    return;
-  }
+      Swal.fire({
+        icon: 'warning',
+        title: 'Sin soporte',
+        text: 'Esta fórmula no tiene un documento de soporte asociado.'
+      });
+      return;
+    }
 
-  window.open(this.formula.urlFormula, '_blank');
+    window.open(this.formula.urlFormula, '_blank');
   }
 
   public editarSoporte() {
@@ -1159,84 +1178,84 @@ guardarDatosContacto() {
   }
 
 
-    onFileSelected(event: any) {
-      this.selectedFile = event.target.files[0];
-  
-      if (!this.selectedFile) {
-        return;
-      }
-  
-      // Validar que sea PDF
-      const isPdf = this.selectedFile.type === 'application/pdf' || this.selectedFile.name.toLowerCase().endsWith('.pdf');
-  
-      if (!isPdf) {
-        Swal.fire({
-          icon: 'warning',
-          title: 'ERROR PDF ',
-          text: '❌ Solo se permiten archivos PDF como soporte de la formula',
-        });
-  
-        event.target.value = ''; // Limpiar selección del input
-        this.selectedFile = null;
-        return;
-      }
-  
-  
-  
-      if (this.formula.urlFormula) {
-        Swal.fire({
-          title: 'Reemplazar el Soporte',
-          text: 'Esta seguro de reemplzar el soporte existente de la formula por este otro, este cambio ya no se podra reversar',
-          icon: 'question',
-          showCancelButton: true,
-          confirmButtonColor: '#3085d6',
-          cancelButtonColor: '#d33',
-          confirmButtonText: 'Si, reemplazar!'
-        }).then((result) => {
-          if (result.isConfirmed) {
-            this.onUpload();
-          }
-        });
-  
-      }
-      else {
-  
-        this.onUpload();
-      }
+  onFileSelected(event: any) {
+    this.selectedFile = event.target.files[0];
+
+    if (!this.selectedFile) {
+      return;
     }
-  
-    onUpload() {
-      if (!this.selectedFile) {
-        Swal.fire({
-          icon: 'info',
-          title: 'Pendiente',
-          text: `No se ha seleccionado el soporte en DPF de la fórmula Nro. ${this.formula.idFormula}. para ser cargada a la nube`,
-        });
-        return;
-      }
-  
-      this.formulaService.subirFormula(this.selectedFile, this.formula.idFormula).subscribe({
-        next: (resp: string) => {
-          this.formula.urlFormula = resp;
-          this.editingSoporte = false;
-          Swal.fire({
-            icon: 'success',
-            title: 'Ok',
-            text: `El soporte de la fórmula Nro. ${this.formula.idFormula} fue cargado correctamenteen el bucket S3 ${resp}`,
-          });
-        },
-        error: (err) => {
-          console.error("❌ Error al subir:", err);
-          Swal.fire({
-            icon: 'error',
-            title: 'Error',
-            text: `Error al cargar el soporte de la fórmula Nro. ${this.formula.idFormula}.`,
-          });
+
+    // Validar que sea PDF
+    const isPdf = this.selectedFile.type === 'application/pdf' || this.selectedFile.name.toLowerCase().endsWith('.pdf');
+
+    if (!isPdf) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'ERROR PDF ',
+        text: '❌ Solo se permiten archivos PDF como soporte de la formula',
+      });
+
+      event.target.value = ''; // Limpiar selección del input
+      this.selectedFile = null;
+      return;
+    }
+
+
+
+    if (this.formula.urlFormula) {
+      Swal.fire({
+        title: 'Reemplazar el Soporte',
+        text: 'Esta seguro de reemplzar el soporte existente de la formula por este otro, este cambio ya no se podra reversar',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#3085d6',
+        cancelButtonColor: '#d33',
+        confirmButtonText: 'Si, reemplazar!'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.onUpload();
         }
       });
-  
+
     }
-  
+    else {
+
+      this.onUpload();
+    }
+  }
+
+  onUpload() {
+    if (!this.selectedFile) {
+      Swal.fire({
+        icon: 'info',
+        title: 'Pendiente',
+        text: `No se ha seleccionado el soporte en DPF de la fórmula Nro. ${this.formula.idFormula}. para ser cargada a la nube`,
+      });
+      return;
+    }
+
+    this.formulaService.subirFormula(this.selectedFile, this.formula.idFormula).subscribe({
+      next: (resp: string) => {
+        this.formula.urlFormula = resp;
+        this.editingSoporte = false;
+        Swal.fire({
+          icon: 'success',
+          title: 'Ok',
+          text: `El soporte de la fórmula Nro. ${this.formula.idFormula} fue cargado correctamenteen el bucket S3 ${resp}`,
+        });
+      },
+      error: (err) => {
+        console.error("❌ Error al subir:", err);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: `Error al cargar el soporte de la fórmula Nro. ${this.formula.idFormula}.`,
+        });
+      }
+    });
+
+  }
+
 
 
 }

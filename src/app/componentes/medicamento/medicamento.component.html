@@ -49,7 +49,7 @@
                     <div class="col-md-9 mb-1">
                         <label class="form-label mb-0 small fw-bold">Medicamento Padre (Unificar Stock)</label>
                         <div class="input-group input-group-sm">
-                            <input type="text" class="form-control" formControlName="nombrePadre"
+                            <input type="text" class="form-control" formControlName="medicamentoPadre"
                                 [matAutocomplete]="autoPadre" placeholder="Buscar para vincular...">
                             <span class="input-group-text"></span>
                         </div>
@@ -60,8 +60,27 @@
                                 {{ option.nombre }} | {{ option.concentracion }}
                             </mat-option>
                         </mat-autocomplete>
-                        <input type="hidden" formControlName="idPadre">
+                        <input type="hidden" formControlName="medicamentoPadre">
                     </div>
+
+                    <!--
+<div class="flex-grow-1">
+  <mat-form-field appearance="outline" class="w-100" style="margin-bottom: -1.25em;">
+    <mat-label>Escriba el nombre del medicamento</mat-label>
+    <input type="text" matInput formControlName="medicamentoPadre" [matAutocomplete]="automedicamento" />
+    <mat-icon matSuffix>search</mat-icon>
+    <mat-autocomplete #automedicamento="matAutocomplete"
+      [displayWith]="displayMedicamento"
+      (optionSelected)="seleccionarPadre($event)">
+      <mat-option *ngFor="let option of medicamentosFiltradosPadre" [value]="option">
+        {{ option.nombre }}
+      </mat-option>
+    </mat-autocomplete>
+  </mat-form-field>
+</div>
+-->
+
+
                 </div>
             </div>
 
@@ -76,8 +95,9 @@
                             <option value="">Seleccione...</option>
                             <option *ngFor="let item of listFormas" [ngValue]="item.idForma">{{item.nombre}}</option>
                         </select>
-                        <button class="btn btn-outline-secondary" type="button"
-                            (click)="openDialogForma()"><mat-icon class="me-1" style="font-size: 18px; width: 18px; height: 18px;">add_circle</mat-icon></button>
+                        <button class="btn btn-outline-secondary" type="button" (click)="openDialogForma()"><mat-icon
+                                class="me-1"
+                                style="font-size: 18px; width: 18px; height: 18px;">add_circle</mat-icon></button>
                     </div>
                 </div>
 
@@ -88,8 +108,9 @@
                             <option value="">Seleccione...</option>
                             <option *ngFor="let item of listVias" [ngValue]="item.idVia">{{item.nombre}}</option>
                         </select>
-                        <button class="btn btn-outline-secondary" type="button"
-                            (click)="openDialogVia()"><mat-icon class="me-1" style="font-size: 18px; width: 18px; height: 18px;">add_circle</mat-icon></button>
+                        <button class="btn btn-outline-secondary" type="button" (click)="openDialogVia()"><mat-icon
+                                class="me-1"
+                                style="font-size: 18px; width: 18px; height: 18px;">add_circle</mat-icon></button>
                     </div>
                 </div>
 
@@ -132,27 +153,31 @@
                     </div>
                 </div>
 
-               <!-- Botones de Acción: Proporción 5/7 con mat-icon -->
-<div class="row g-2 mt-2">
-    <!-- Botón Crear/Actualizar (5 col) -->
-    <div class="col-5">
-        <button class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center text-truncate" (click)="create()">
-            <mat-icon class="me-1" style="font-size: 18px; width: 18px; height: 18px;">
-                {{ nombrebtn === 'Actualizar' ? 'edit' : 'save' }}
-            </mat-icon>
-            {{ nombrebtn }}
-        </button>
-    </div>
+                <!-- Botones de Acción: Proporción 5/7 con mat-icon -->
+                <div class="row g-2 mt-2">
+                    <!-- Botón Crear/Actualizar (5 col) -->
+                    <div class="col-5">
+                        <button
+                            class="btn btn-primary btn-sm w-100 d-flex align-items-center justify-content-center text-truncate"
+                            (click)="create()">
+                            <mat-icon class="me-1" style="font-size: 18px; width: 18px; height: 18px;">
+                                {{ nombrebtn === 'Actualizar' ? 'edit' : 'save' }}
+                            </mat-icon>
+                            {{ nombrebtn }}
+                        </button>
+                    </div>
 
-    <!-- Botón Reportes (7 col) -->
-    <div class="col-7">
-        <button class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center text-truncate" [matMenuTriggerFor]="menuMed">
-            <mat-icon class="me-1" style="font-size: 18px; width: 18px; height: 18px;">print</mat-icon>
-            Reportes
-        </button>
-    </div>
-</div>
-               
+                    <!-- Botón Reportes (7 col) -->
+                    <div class="col-7">
+                        <button
+                            class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center text-truncate"
+                            [matMenuTriggerFor]="menuMed">
+                            <mat-icon class="me-1" style="font-size: 18px; width: 18px; height: 18px;">print</mat-icon>
+                            Reportes
+                        </button>
+                    </div>
+                </div>
+
             </div>
         </div>
     </form>

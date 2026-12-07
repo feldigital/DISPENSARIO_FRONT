@@ -9,6 +9,7 @@ export class ItemOrdenDespachoI {
   fechaVencimiento:Date;
   estadoEntradaBodega :boolean;
   cantidadComprobada: number;  
+  valorCompra: number;  
 
   constructor() {
     this.medicamento = NaN;
@@ -19,6 +20,7 @@ export class ItemOrdenDespachoI {
     this.invima = "";
     this.estadoEntradaBodega = false;   
     this.cantidadComprobada = NaN;
+    this.valorCompra = NaN;
 }
 
 }

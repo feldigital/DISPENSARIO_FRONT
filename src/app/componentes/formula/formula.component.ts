@@ -2,7 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormulaI } from 'src/app/modelos/formula.model';
 import { PacienteService } from 'src/app/servicios/paciente.service';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom, from, of } from 'rxjs';
+import { firstValueFrom, from, lastValueFrom, of } from 'rxjs';
 import { map, debounceTime, switchMap, concatMap, finalize } from 'rxjs/operators';
 import { FormulaService } from 'src/app/servicios/formula.service';
 import { MedicamentoI } from 'src/app/modelos/medicamento.model';
@@ -347,51 +347,51 @@ export class FormulaComponent implements OnInit {
     };
   }
 
-public buscarDocumento() {
-  this.deshabilitarControles(); // Deshabilitamos inicialmente
-  const documentoInput = this.facturaForm.get('paciente')!.value;
+  public buscarDocumento() {
+    this.deshabilitarControles(); // Deshabilitamos inicialmente
+    const documentoInput = this.facturaForm.get('paciente')!.value;
 
-  this.pacienteService.getRegistroDocumento(documentoInput).subscribe({
-    next: (cliente) => {
-      // 1. ESCENARIO: El documento no existe en la base de datos (arreglo vacío o nulo)
-      if (!cliente || cliente.length === 0) {
-        this.pacienteActual = null;
-        this.mostrarComponente=false
-        Swal.fire({
-          icon: 'warning',
-          title: 'PACIENTE NO ENCONTRADO',
-          text: 'El paciente no se encuentra registrado en la base de datos, Verificar la comprobacion de derecho.',
-          confirmButtonColor: '#1e3a8a' // Azul profesional acorde a tu tabla
-        });
-         
-        return;
-      }
+    this.pacienteService.getRegistroDocumento(documentoInput).subscribe({
+      next: (cliente) => {
+        // 1. ESCENARIO: El documento no existe en la base de datos (arreglo vacío o nulo)
+        if (!cliente || cliente.length === 0) {
+          this.pacienteActual = null;
+          this.mostrarComponente = false
+          Swal.fire({
+            icon: 'warning',
+            title: 'PACIENTE NO ENCONTRADO',
+            text: 'El paciente no se encuentra registrado en la base de datos, Verificar la comprobacion de derecho.',
+            confirmButtonColor: '#1e3a8a' // Azul profesional acorde a tu tabla
+          });
 
-      // 2. ESCENARIO: Documento duplicado
-      if (cliente.length > 1) {
+          return;
+        }
+
+        // 2. ESCENARIO: Documento duplicado
+        if (cliente.length > 1) {
+          Swal.fire({
+            icon: 'error',
+            title: 'DOCUMENTO DUPLICADO',
+            text: 'Este documento está duplicado en la base de datos. Identifique claramente al paciente para entregar el medicamento.',
+          });
+          return;
+        }
+
+        // 3. ESCENARIO: Encontrado exitosamente (longitud === 1)
+        if (cliente.length === 1) {
+          this.procesarPaciente(cliente[0]);
+        }
+      },
+      error: (err) => {
+        console.error('Error al buscar documento:', err);
         Swal.fire({
           icon: 'error',
-          title: 'DOCUMENTO DUPLICADO',
-          text: 'Este documento está duplicado en la base de datos. Identifique claramente al paciente para entregar el medicamento.',
+          title: 'Error de Conexión',
+          text: 'No se pudo consultar la base de datos en este momento.',
         });
-        return;
       }
-
-      // 3. ESCENARIO: Encontrado exitosamente (longitud === 1)
-      if (cliente.length === 1) {
-        this.procesarPaciente(cliente[0]);
-      }
-    },
-    error: (err) => {
-      console.error('Error al buscar documento:', err);
-      Swal.fire({
-        icon: 'error',
-        title: 'Error de Conexión',
-        text: 'No se pudo consultar la base de datos en este momento.',
-      });
-    }
-  });
-}
+    });
+  }
 
   private procesarPaciente(cliente: any): void {
     this.formula.paciente = cliente;
@@ -503,13 +503,24 @@ public buscarDocumento() {
       console.error('Medicamento o paciente no definido.');
       return;
     }
-    let codEps = this.pacienteActual?.eps?.codEps; // Ajusta según tu modelo de paciente
+    let codEps = this.pacienteActual?.eps?.codigo; // Ajusta según tu modelo de paciente
     //this.medicamentoEntegadoMenos30Dias(medicamento.idMedicamento, this.pacienteActual.idPaciente);
     // ⛔ Espera la validación antes de continuar
     const fueEntregadoRecientemente = await this.medicamentoEntegadoMenos30Dias(medicamento.idMedicamento, this.pacienteActual.idPaciente);
     if (fueEntregadoRecientemente) {
       this.facturaForm.get('medicamento')?.reset();
       return; // 🚫 Detener si ya fue entregado
+    }
+
+    const existeEnBodega = await this.existenciaAcutal(medicamento.idMedicamento, bodega);
+    if (!existeEnBodega) {
+      Swal.fire({
+        icon: 'error',
+        title: 'MEDICAMENTO NO ASIGNADO EN DISPENSARIO',
+        text: `El medicamento ${medicamento.nombre} no está asignado a la bodega ${this.bodegaActual?.nombre ?? ''}; solicite que se lo agreguen para su uso.`
+      });
+      this.facturaForm.get('medicamento')?.reset();
+      return; // 🚫 Detener siNO ESTA ASIGNADO A LA BODEGA 
     }
 
     if (this.existeItem(medicamento.idMedicamento)) {
@@ -523,16 +534,17 @@ public buscarDocumento() {
       try {
         // Intentamos obtener el valor de la EPS
         // Convertimos el observable a promesa para usar await
+
         const resEps = await firstValueFrom(this.formulaService.getValorventaMedicamentosEps(medicamento.idMedicamento, codEps));
         const valorEps = resEps.valorVenta || 0;
         // Si resEps.valorVenta existe y es mayor a 0, lo usa. Si es 0, null o undefined, usa medicamento.valor
-        nuevoItem.precioAplicado = (resEps && resEps.valorVenta > 0)
-          ? resEps.valorVenta
+        nuevoItem.precioUnitario = (resEps && valorEps > 0)
+          ? valorEps
           : medicamento.valor;
 
       } catch (error) {
         // Si falla (404 o error), usamos el valor por defecto (compra)
-        nuevoItem.precioAplicado = medicamento.valor;
+        nuevoItem.precioUnitario = medicamento.valor;
       }
 
       nuevoItem.importe = nuevoItem.calcularImporte();
@@ -558,15 +570,24 @@ public buscarDocumento() {
     this.facturaForm.get('medicamento')?.reset();
   }
 
-  existenciaAcutal(idMedicamento: number, idBodega: number) {
-    this.medicamentoService.getMedicamentoBodega(idMedicamento, idBodega).subscribe(
-      (existencia: any) => {
-        this.existencias[idMedicamento] = existencia.cantidad;
-      },
-      (error: any) => {
-        console.error('Error fetching existencia:', error);
+  async existenciaAcutal(idMedicamento: number, idBodega: number): Promise<boolean> {
+    try {
+      const existencia: any = await lastValueFrom(
+        this.medicamentoService.getMedicamentoBodega(idMedicamento, idBodega)
+      );
+
+      if (!existencia) {
+        this.existencias[idMedicamento] = 0;
+        return false;
       }
-    );
+
+      this.existencias[idMedicamento] = existencia.cantidad ?? 0;
+      return true;
+    } catch (error: any) {
+      console.error('Error fetching existencia:', error);
+      this.existencias[idMedicamento] = 0;
+      return false;
+    }
   }
 
   actualizarCantidad(id: number, event: any): void {
@@ -663,7 +684,7 @@ public buscarDocumento() {
 
   create(): void {
 
-if (!this.dxValidoPrincipal) {
+    if (!this.dxValidoPrincipal) {
       Swal.fire({
         icon: 'error',
         title: 'Error',
@@ -672,7 +693,7 @@ if (!this.dxValidoPrincipal) {
       return;
     }
 
-    if (this.dxValido ) {
+    if (this.dxValido) {
       Swal.fire({
         icon: 'error',
         title: 'Error',
@@ -681,7 +702,7 @@ if (!this.dxValidoPrincipal) {
       return;
     }
 
-    
+
 
     if (this.facturaForm.valid) {
       const fechaPrescribe = new Date(this.facturaForm.get('fecPrescribe')?.value); // Fecha del formulario
@@ -908,6 +929,7 @@ if (!this.dxValidoPrincipal) {
             let nuevoItem = new ItemFormulaI();
             nuevoItem.medicamento = this.formula.items[i].medicamento;
             nuevoItem.cantidad = this.formula.items[i].cantidad;
+            nuevoItem.precioUnitario = this.formula.items[i].precioUnitario;
             nuevoItem.frecuencia = this.formula.items[i].frecuencia;
             nuevoItem.duracion = this.formula.items[i].duracion;
             nuevoItem.importe = nuevoItem.calcularImporte();
@@ -947,59 +969,59 @@ if (!this.dxValidoPrincipal) {
     this.comentarioVisible = false;
   }
 
-actualizarComentario(event: Event, inputName: string, validarSexo: boolean): void {
+  actualizarComentario(event: Event, inputName: string, validarSexo: boolean): void {
 
- const input = event.target as HTMLInputElement;
- const valorInput = input?.value?.trim().toUpperCase();
+    const input = event.target as HTMLInputElement;
+    const valorInput = input?.value?.trim().toUpperCase();
 
-  if (!valorInput) {
-    this.ocultarComentario();
-    return;
-  }
-   if (inputName === 'cieP' ) {
-         this.dxValidoPrincipal =false;
-     }
-  
-  this.mensajeErrorDx = "";
-  this.comentarioVisible = true;
+    if (!valorInput) {
+      this.ocultarComentario();
+      return;
+    }
+    if (inputName === 'cieP') {
+      this.dxValidoPrincipal = false;
+    }
 
-  if (valorInput.length === 4) {
-    this.facturaForm.get(inputName)?.setValue(valorInput, { emitEvent: false });
-    this.formulaService.getDxFormula(valorInput).subscribe({
-      next: (reg) => {
-        if (!reg) {
-          this.mensajeComentario = `[${inputName === 'cieP' ? 'Principal' : 'Relacionado'}] El diagnóstico no existe.`;
+    this.mensajeErrorDx = "";
+    this.comentarioVisible = true;
+
+    if (valorInput.length === 4) {
+      this.facturaForm.get(inputName)?.setValue(valorInput, { emitEvent: false });
+      this.formulaService.getDxFormula(valorInput).subscribe({
+        next: (reg) => {
+          if (!reg) {
+            this.mensajeComentario = `[${inputName === 'cieP' ? 'Principal' : 'Relacionado'}] El diagnóstico no existe.`;
+            this.dxValido = true; // Cambia a ROJO
+            return;
+          }
+
+          // Diagnóstico encontrado (por ahora es válido -> AZUL)
+          this.mensajeComentario = `[${inputName === 'cieP' ? 'Principal' : 'Relacionado'}] ${reg.nombre}`;
+          this.dxValido = false;
+
+          if (inputName === 'cieP') {
+            this.dxValidoPrincipal = true;
+
+          }
+
+          // Validación de coherencia biológica por sexo
+          if (validarSexo && reg.sexo !== 'A' && reg.sexo !== this.pacienteActual?.sexo) {
+            this.mensajeErrorDx = "Error de diagnóstico principal, ¡no corresponde con el sexo del paciente!";
+            this.dxValido = true; // Cambia a ROJO por discordancia de sexo
+          }
+        },
+        error: (error) => {
+          console.error(error);
+          this.mensajeComentario = 'Error al obtener el diagnóstico.';
           this.dxValido = true; // Cambia a ROJO
-          return;
         }
-
-        // Diagnóstico encontrado (por ahora es válido -> AZUL)
-        this.mensajeComentario = `[${inputName === 'cieP' ? 'Principal' : 'Relacionado'}] ${reg.nombre}`;
-        this.dxValido = false;
-
-            if (inputName === 'cieP' ) {
-          this.dxValidoPrincipal =true;
-         
-        }
-
-        // Validación de coherencia biológica por sexo
-        if (validarSexo && reg.sexo !== 'A' && reg.sexo !== this.pacienteActual?.sexo) {
-          this.mensajeErrorDx = "Error de diagnóstico principal, ¡no corresponde con el sexo del paciente!";
-          this.dxValido = true; // Cambia a ROJO por discordancia de sexo
-        }
-      },
-      error: (error) => {
-        console.error(error);
-        this.mensajeComentario = 'Error al obtener el diagnóstico.';
-        this.dxValido = true; // Cambia a ROJO
-      }
-    });
-  } else {
-    // Mientras no tenga los 4 caracteres, se considera incompleto si se está digitando
-    this.mensajeComentario = 'El código debe tener 4 caracteres.';
-    this.dxValido = true; // Cambia a ROJO
+      });
+    } else {
+      // Mientras no tenga los 4 caracteres, se considera incompleto si se está digitando
+      this.mensajeComentario = 'El código debe tener 4 caracteres.';
+      this.dxValido = true; // Cambia a ROJO
+    }
   }
-}
 
 
   calcularEdad(fn: Date): string {

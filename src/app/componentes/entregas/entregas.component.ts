@@ -192,25 +192,25 @@ export class EntregasComponent implements OnInit, OnChanges {
 
 
 
-public async entregarPendiente(itemt: any) {
-  if (this.enProceso) return;
+  public async entregarPendiente(itemt: any) {
+    if (this.enProceso) return;
 
-  try {
-    const bodegaString = sessionStorage.getItem("bodega");
-    const bodega = parseInt(bodegaString || "0", 10);
-    const funcionario = sessionStorage.getItem("nombre");
+    try {
+      const bodegaString = sessionStorage.getItem("bodega");
+      const bodega = parseInt(bodegaString || "0", 10);
+      const funcionario = sessionStorage.getItem("nombre");
 
-    if (!funcionario || !bodegaString) {
-      Swal.fire('Sesión no válida', 'Usuario no está logueado para realizar la dispensación.', 'error');
-      return;
-    }
+      if (!funcionario || !bodegaString) {
+        Swal.fire('Sesión no válida', 'Usuario no está logueado para realizar la dispensación.', 'error');
+        return;
+      }
 
-    const cantidadEnBodega = await this.existenciaAcutal(itemt.medicamento.idMedicamento, bodega);
-    const pendienteMaximo = itemt.cantidad - itemt.totalEntregado;
+      const cantidadEnBodega = await this.existenciaAcutal(itemt.medicamento.idMedicamento, bodega);
+      const pendienteMaximo = itemt.cantidad - itemt.totalEntregado;
 
-    const { value: formValues } = await Swal.fire({
-      title: '<span style="font-size: 1.25rem; font-weight: 600;">Entrega de Medicamento Pendiente</span>',
-      html: `
+      const { value: formValues } = await Swal.fire({
+        title: '<span style="font-size: 1.25rem; font-weight: 600;">Entrega de Medicamento Pendiente</span>',
+        html: `
         <div class="swal-container text-start p-2" style="font-size: 0.95rem;">
           <div class="alert alert-info py-2 mb-3">
             <strong>Medicamento:</strong> ${itemt.medicamento.nombre}<br>
@@ -256,271 +256,125 @@ public async entregarPendiente(itemt: any) {
           </div>
         </div>
       `,
-      focusConfirm: false,
-      showCancelButton: true,
-      confirmButtonText: 'Confirmar Entrega',
-      cancelButtonText: 'Cancelar',
-      customClass: {
-        popup: 'rounded-4 shadow'
-      },
-      didOpen: () => {
-        // Vinculamos el evento change del checkbox para autocompletar usando los IDs originales
-        const checkRecibe = document.getElementById('checkRecibe') as HTMLInputElement;
-        if (checkRecibe) {
-          checkRecibe.addEventListener('change', (event) => this.onRecibeChange(event, itemt));
-        }
-      },
-      preConfirm: () => {
-        const cantidad = parseInt((document.getElementById('swal-cantidad') as HTMLInputElement).value, 10);
-        const medio = (document.getElementById('swal-medio') as HTMLSelectElement).value;
-        const fecha = (document.getElementById('swal-fecha') as HTMLInputElement).value;
-        const tipo = (document.getElementById('tipoRecibe') as HTMLInputElement).value.trim();
-        const documento = (document.getElementById('documentoRecibe') as HTMLInputElement).value.trim();
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Confirmar Entrega',
+        cancelButtonText: 'Cancelar',
+        customClass: {
+          popup: 'rounded-4 shadow'
+        },
+        didOpen: () => {
+          // Vinculamos el evento change del checkbox para autocompletar usando los IDs originales
+          const checkRecibe = document.getElementById('checkRecibe') as HTMLInputElement;
+          if (checkRecibe) {
+            checkRecibe.addEventListener('change', (event) => this.onRecibeChange(event, itemt));
+          }
+        },
+        preConfirm: () => {
+          const cantidad = parseInt((document.getElementById('swal-cantidad') as HTMLInputElement).value, 10);
+          const medio = (document.getElementById('swal-medio') as HTMLSelectElement).value;
+          const fecha = (document.getElementById('swal-fecha') as HTMLInputElement).value;
+          const tipo = (document.getElementById('tipoRecibe') as HTMLInputElement).value.trim();
+          const documento = (document.getElementById('documentoRecibe') as HTMLInputElement).value.trim();
 
-        // Validaciones interactivas
-        if (!cantidad || cantidad <= 0) {
-          Swal.showValidationMessage('Debe ingresar una cantidad válida a entregar.');
-          return false;
-        }
-        if (cantidad > pendienteMaximo) {
-          Swal.showValidationMessage(`La cantidad supera el pendiente del paciente (${pendienteMaximo}).`);
-          return false;
-        }
-        if (cantidad > cantidadEnBodega) {
-          Swal.showValidationMessage('No hay suficiente existencia en la bodega.');
-          return false;
-        }
-        if (!medio) {
-          Swal.showValidationMessage('Por favor seleccione un medio de entrega.');
-          return false;
-        }
-        if (!fecha) {
-          Swal.showValidationMessage('Por favor seleccione la fecha de entrega.');
-          return false;
-        }
-        if (!tipo || !documento) {
-          Swal.showValidationMessage('Debe completar los datos de la persona que recibe.');
-          return false;
-        }
+          // Validaciones interactivas
+          if (!cantidad || cantidad <= 0) {
+            Swal.showValidationMessage('Debe ingresar una cantidad válida a entregar.');
+            return false;
+          }
+          if (cantidad > pendienteMaximo) {
+            Swal.showValidationMessage(`La cantidad supera el pendiente del paciente (${pendienteMaximo}).`);
+            return false;
+          }
+          if (cantidad > cantidadEnBodega) {
+            Swal.showValidationMessage('No hay suficiente existencia en la bodega.');
+            return false;
+          }
+          if (!medio) {
+            Swal.showValidationMessage('Por favor seleccione un medio de entrega.');
+            return false;
+          }
+          if (!fecha) {
+            Swal.showValidationMessage('Por favor seleccione la fecha de entrega.');
+            return false;
+          }
+          if (!tipo || !documento) {
+            Swal.showValidationMessage('Debe completar los datos de la persona que recibe.');
+            return false;
+          }
 
-        return { cantidad, medio, fecha, tipo, documento };
+          return { cantidad, medio, fecha, tipo, documento };
+        }
+      });
+
+      if (!formValues) return;
+
+
+      // --- VALIDACIÓN DE FECHAS ---
+      if (!this.listaregistros.fecSolicitud) {
+        Swal.fire('Error', 'No se encontró la fecha de solicitud de la fórmula.', 'error');
+        return;
       }
-    });
 
-    if (!formValues) return;
+      const fechaSolicitud = this.convertirFechaSinDesfase(this.listaregistros.fecSolicitud);
+      // AQUÍ ESTÁ EL CAMBIO: Usamos formValues.fecha en lugar de una variable obsoleta
+      const fechaEntrega = this.convertirFechaSinDesfase(formValues.fecha);
+      const hoy = new Date();
 
+      fechaSolicitud.setHours(0, 0, 0, 0);
+      fechaEntrega.setHours(0, 0, 0, 0);
+      hoy.setHours(0, 0, 0, 0);
 
-// --- VALIDACIÓN DE FECHAS ---
-    if (!this.listaregistros.fecSolicitud) {
-      Swal.fire('Error', 'No se encontró la fecha de solicitud de la fórmula.', 'error');
-      return;
-    }
-
-    const fechaSolicitud = this.convertirFechaSinDesfase(this.listaregistros.fecSolicitud);
-    // AQUÍ ESTÁ EL CAMBIO: Usamos formValues.fecha en lugar de una variable obsoleta
-    const fechaEntrega = this.convertirFechaSinDesfase(formValues.fecha);
-    const hoy = new Date();
-
-    fechaSolicitud.setHours(0, 0, 0, 0);
-    fechaEntrega.setHours(0, 0, 0, 0);
-    hoy.setHours(0, 0, 0, 0);
-
-    if (fechaEntrega < fechaSolicitud || fechaEntrega > hoy) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Fecha de entrega no válida',
-        html: `
+      if (fechaEntrega < fechaSolicitud || fechaEntrega > hoy) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Fecha de entrega no válida',
+          html: `
           La fecha seleccionada (<b>${this.formatFecha(fechaEntrega)}</b>) no es válida.<br><br>
           <ul class="text-start">
             <li>No puede ser anterior a la solicitud: <b>${this.formatFecha(fechaSolicitud)}</b></li>
             <li>No puede ser posterior a hoy: <b>${this.formatFecha(hoy)}</b></li>
           </ul>
         `
-      });
-      return;
-    }
-
-// --- PROCESAR ENVÍO ---
-    this.enProceso = true;    
-    // Obtenemos la fecha limpia directamente del input HTML para evitar desfases de zona horaria
-    const fechaInputFinal = (document.getElementById('swal-fecha') as HTMLInputElement).value;
-    this.servicioformula.saveItemEntregaFormula(
-      itemt.idItem,
-      bodega,
-      funcionario,
-      formValues.medio,
-      formValues.cantidad,
-      formValues.tipo,
-      formValues.documento,
-      fechaInputFinal, // <-- Usamos esta variable asegurando que viaja la fecha exacta seleccionada
-      this.listaregistros.idBodega
-    ).subscribe({
-      next: () => {
-        this.enProceso = false;
-        Swal.fire('¡Éxito!', `Medicamento pendiente ${itemt.medicamento.nombre} entregado y registrado correctamente.`, 'success');
-        this.buscarRegistro(this.parametro);
-      },
-      error: (err) => {
-        this.enProceso = false;
-        console.error('Error al guardar la entrega', err);
-        Swal.fire('Error', 'Ocurrió un error al procesar la entrega.', 'error');
+        });
+        return;
       }
-    });
 
-
-
-  } catch (error) {
-    this.enProceso = false;
-    console.error('Error general en entregarPendiente:', error);
-  }
-}
-
-/*
-  public async entregarPendiente(itemt: any) {
-    if (this.enProceso) {
-      return; // ❌ Evita doble clic si ya está en proceso
-    }
-    try {
-      let bodegaString = sessionStorage.getItem("bodega");
-      let bodega = parseInt(bodegaString !== null ? bodegaString : "0", 10);
-      let funcionario = sessionStorage.getItem("nombre");
-      const cantidad = await this.existenciaAcutal(itemt.medicamento.idMedicamento, bodega);
-      Swal.fire({
-        title: "Entrega de pendiente",
-        html: `  
-        <div class="swal-container">           
-    <div>${itemt.medicamento.nombre}<br><br>Cantidad en bodega: ${cantidad}</div>
-    <input id="cantidadentregada" type="number" placeholder="Ingrese cantidad a entregar" class="form-control mb-1" />
-    <div class="form-group">      
-      <select id="selectMedio" class="form-select">
-        <option value="-1">Seleccione el medio de entrega</option>
-        <option value="Presencial">Presencial</option>
-        <option value="Domicilio">Domicilio</option>                         
-      </select>   
-    </div>  
-    <label for="entrega">Fecha de entrega</label>
-    <input id="fechaentrega" type="date" class="form-control mb-1" max="${this.hoy}">
-    <input id="checkRecibe" class="form-check-input" style="margin-right: 5px" type="checkbox" /> Recibe el mismo paciente
-    <input id="tipoRecibe" type="text" placeholder="Tipo" class="form-control mb-1" />
-    <input id="documentoRecibe" type="text" placeholder="Documento" class="form-control mb-1" />
-  </div>  
-        `,
-        showCancelButton: true,
-        confirmButtonText: 'Entregar',
-        cancelButtonText: 'Cancelar',
-      }).then(async (result) => {
-        if (result.isConfirmed) {
-
-          let selectElement = document.getElementById('selectMedio') as HTMLSelectElement;
-          const selectedValue = selectElement.value;
-
-          let selectElementdate = document.getElementById('fechaentrega') as HTMLInputElement;
-          const selectedValueDate = selectElementdate.value;
-
-          if (selectedValue !== '-1' && selectedValueDate !== '') {
-            let selectElementinput = document.getElementById('cantidadentregada') as HTMLInputElement;
-            const cantidadAentregar = parseInt(selectElementinput.value);
-            let pendiente = itemt.cantidad - itemt.totalEntregado;
-            if (cantidadAentregar > pendiente) {
-
-              Swal.fire('Verificar!', `Ingresaste una mayor cantidad de medicamentos para entregar, que la cantidad que tiene el paciente, como pendiente`, 'error');
-            } else {
-              if (cantidad >= cantidadAentregar) {
-                if (cantidadAentregar > 0) {
-                  if (funcionario && bodegaString) {
-                    let selectElementtipo = document.getElementById('tipoRecibe') as HTMLSelectElement;
-                    const selectedValuetipo = selectElementtipo.value;
-                    let selectElementdocumento = document.getElementById('documentoRecibe') as HTMLInputElement;
-                    const selectedValuedocumento = selectElementdocumento.value;
-                    if (selectedValuetipo !== '' && selectedValuedocumento !== '') {
-
-
-                      // --- INICIO VALIDACIÓN DE FECHAS ---
-                      if (!this.listaregistros.fecSolicitud) {
-                        Swal.fire('Error', 'No se encontró la fecha de solicitud de la fórmula.', 'error');
-                        return;
-                      }
-
-                      const fechaSolicitud = this.convertirFechaSinDesfase(this.listaregistros.fecSolicitud);
-                      const fechaEntrega = this.convertirFechaSinDesfase(selectedValueDate);
-                      const hoy = new Date();
-
-                      // Normalizar a medianoche para comparar solo fechas
-                      fechaSolicitud.setHours(0, 0, 0, 0);
-                      fechaEntrega.setHours(0, 0, 0, 0);
-                      hoy.setHours(0, 0, 0, 0);
-
-                      if (fechaEntrega < fechaSolicitud || fechaEntrega > hoy) {
-                        Swal.fire({
-                          icon: 'warning',
-                          title: 'Fecha de entrega no válida',
-                          html: `
-                La fecha de entrega seleccionada: <b>${this.formatFecha(fechaEntrega)}</b> no es válida.<br><br>
-                <ul style="text-align: left;">
-                    <li>No puede ser anterior a la solicitud: <b>${this.formatFecha(fechaSolicitud)}</b>.</li>
-                    <li>No puede ser posterior a hoy: <b>${this.formatFecha(hoy)}</b>.</li>
-                </ul>
-                <br>Por favor seleccione una fecha correcta.
-            `,
-                        });
-                        return; // Detiene la ejecución
-                      }
-                      // --- FIN VALIDACIÓN DE FECHAS ---
-
-
-                      this.enProceso = true;
-                      this.servicioformula.saveItemEntregaFormula(itemt.idItem, bodega, funcionario, selectedValue, cantidadAentregar, selectedValuetipo, selectedValuedocumento, selectedValueDate, this.listaregistros.idBodega)
-                        .subscribe({
-                          next: (data: any) => {
-                            this.enProceso = false;
-                            Swal.fire('Correcto!', `Ingresado y descargado correctamente el medicamento pendiente ${itemt.medicamento.nombre}`, 'success');
-                            this.buscarRegistro(this.parametro);
-                          },
-                          error: (err) => {
-                            this.enProceso = false;
-                            console.error('Error al guardar la entrega', err);
-                          }
-                        });
-                    }
-                    else {
-                      Swal.fire({
-                        icon: 'error',
-                        title: `Quien recibe!`,
-                        text: 'No ha diligenciado los datos de quien recibe el medicamento pendiente prescrito en la formula número ' + itemt.idFormula + ' recuerde debe ser un mayor de edad',
-                      });
-                    }
-
-                  } else {
-                    Swal.fire({
-                      icon: 'error',
-                      title: `Verificar`,
-                      text: "Usuario no esta  logueado para realizar la dispensación de medicamentos, por favor inicie sesión!",
-                    });
-                  }
-                } else {
-                  Swal.fire({
-                    icon: 'error',
-                    title: `Verificar`,
-                    text: "La cantidad del pendiente a entregar no es valida!",
-                  });
-                }
-
-              } else {
-                Swal.fire('Verificar!', `La cantidad existente en la bodega es menor que la cantidad que estás intentando entregar al paciente`, 'error');
-              }
-            }
-          } else {
-            Swal.fire('Falta!', `No has seleccionado el medio de entrega y/o la fecha de entrega, para descargar el pendiente del medicamento ${itemt.medicamento.nombre}`, 'warning');
-          }
+      // --- PROCESAR ENVÍO ---
+      this.enProceso = true;
+      // Obtenemos la fecha limpia directamente del input HTML para evitar desfases de zona horaria
+      const fechaInputFinal = (document.getElementById('swal-fecha') as HTMLInputElement).value;
+      this.servicioformula.saveItemEntregaFormula(
+        itemt.idItem,
+        bodega,
+        funcionario,
+        formValues.medio,
+        formValues.cantidad,
+        formValues.tipo,
+        formValues.documento,
+        fechaInputFinal, // <-- Usamos esta variable asegurando que viaja la fecha exacta seleccionada
+        this.listaregistros.idBodega
+      ).subscribe({
+        next: () => {
+          this.enProceso = false;
+          Swal.fire('¡Éxito!', `Medicamento pendiente ${itemt.medicamento.nombre} entregado y registrado correctamente.`, 'success');
+          this.buscarRegistro(this.parametro);
+        },
+        error: (err) => {
+          this.enProceso = false;
+          console.error('Error al guardar la entrega', err);
+          Swal.fire('Error', 'Ocurrió un error al procesar la entrega.', 'error');
         }
       });
-      // Después de renderizar SweetAlert, configuramos el evento 'change' del checkbox
-      document.getElementById('checkRecibe')?.addEventListener('change', (event) => this.onRecibeChange(event, itemt));
+
+
+
     } catch (error) {
-      console.error('Error obteniendo la existencia actual:', error);
+      this.enProceso = false;
+      console.error('Error general en entregarPendiente:', error);
     }
   }
-*/
+
 
   formatFecha(fecha: Date): string {
     const dia = String(fecha.getDate()).padStart(2, '0');
@@ -722,12 +576,12 @@ public async entregarPendiente(itemt: any) {
     return '-';
   }
 
-/*
+
   async imprimir(tipo: number): Promise<void> {
     const contenido = tipo === 1
       ? await this.generarContenidoPOSPendiente(this.listaregistros)
       : await this.generarContenidoPOSEntrega(this.listaregistros);
-    // Crear un iframe oculto
+
     const iframe = document.createElement('iframe');
     iframe.style.position = 'absolute';
     iframe.style.width = '0';
@@ -739,126 +593,6 @@ public async entregarPendiente(itemt: any) {
     if (doc) {
       doc.open();
       doc.write(`
-      <html>
-      <head>
-        <style>
-          @media print {
-            body {
-              font-family: 'Courier New', Courier, monospace;
-              font-size: 20px;
-              font-weight: bold;
-              margin: 2mm;
-              padding: 0;
-            }
-            pre {
-              font-size: 20px;
-              line-height: 1.5;
-              margin: 2mm;
-              padding: 0;
-            }
-          }
-        </style>
-      </head>
-      <body onload="window.print(); window.onafterprint = function() { window.close(); }">
-        ${contenido}
-      </body>
-      </html>
-    `);
-      doc.close();
-    }
-
-    setTimeout(() => {
-      document.body.removeChild(iframe);
-    }, 3000); // Se elimina el iframe después de imprimir
-  }
-
-
-  async generarContenidoPOSPendiente(formula: any): Promise<string> {
-
-    //Impresión: ${fechaimpresionFormateada} linea que imprime la fecha de impresion
-    const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
-    const fechaSolicitud = new Date(formula.fecSolicitud);
-    const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
-    }).format(fechaSolicitud);
-
-    const fechaimpresion = new Date();
-    const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
-    }).format(fechaimpresion);
-    //Calle 24 #18a-101
-    return `
-    <pre style="font-family: Courier, monospace; font-size: 20px; font-weight: bold;">
-     FORMATO DE PENDIENTES  
-      SISM - SUPLYMEDICAL
-${bodega?.direccion}
-Nro: ${formula.idFormula}
-Impresión: ${fechaimpresionFormateada}
--------------------------------------
-Documento:${formula.paciente.numDocumento}  
-Paciente: ${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''}
-          ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}
--------------------------------------
-Dispensario:${bodega?.puntoEntrega}
-Funcionario:${formula.funcionariocreaformula}
-Pendiente:${fechaFormateada}
-Convenio: ${formula.paciente.eps.nombre}
--------------------------------------
-  Detalle de los medicamentos
--------------------------------------
-${formula.items
-        .filter((med: any) => med.pendiente > 0) // Filtra solo los medicamentos con pendiente > 0
-        .map((med: any, index: number) => {
-          const numero = index + 1; // Enumerar medicamentos
-          const nombreDividido = this.dividirEnLineas(`${numero}. ${med.medicamento.nombre}`, 35); // Divide en líneas de 40 caracteres
-          return `${nombreDividido.join('\n')}
-    Presentación:  ${med.medicamento.forma.nombre}
-    Pendiente.  :  ${med.pendiente}`;
-        })
-        .join('\n')}
--------------------------------------
-
-Fecha de entrega:_____________________      
-
-Firma recibe:_________________________
-Documento :___________________________
-Parentesco:___________________________
-Celular   :___________________________
-
-
-Este documento es válido hasta 
-90 días, para hacer su reclamo.
-
-Si quieres saber si tu pendiente 
-ya esta disponible, contactanos
-através de WhatsApp ${bodega?.telefono} 
-
-</pre>
-  `;
-  }
-
-  */
-
-async imprimir(tipo: number): Promise<void> {
-  const contenido = tipo === 1
-    ? await this.generarContenidoPOSPendiente(this.listaregistros)
-    : await this.generarContenidoPOSEntrega(this.listaregistros);
-
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'absolute';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = 'none';
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow?.document;
-  if (doc) {
-    doc.open();
-    doc.write(`
       <!DOCTYPE html>
       <html>
       <head>
@@ -924,33 +658,33 @@ async imprimir(tipo: number): Promise<void> {
       </body>
       </html>
     `);
-    doc.close();
+      doc.close();
+    }
+
+    setTimeout(() => {
+      document.body.removeChild(iframe);
+    }, 3000);
   }
 
-  setTimeout(() => {
-    document.body.removeChild(iframe);
-  }, 3000);
-}
+  async generarContenidoPOSPendiente(formula: any): Promise<string> {
+    const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
 
-async generarContenidoPOSPendiente(formula: any): Promise<string> {
-  const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
+    const fechaSolicitud = new Date(formula.fecSolicitud);
+    const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    }).format(fechaSolicitud);
 
-  const fechaSolicitud = new Date(formula.fecSolicitud);
-  const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(fechaSolicitud);
+    const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    }).format(new Date());
 
-  const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(new Date());
+    const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
 
-  const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
-
-  const itemsHTML = formula.items
-    .filter((med: any) => med.pendiente > 0)
-    .map((med: any, index: number) => `
+    const itemsHTML = formula.items
+      .filter((med: any) => med.pendiente > 0)
+      .map((med: any, index: number) => `
       <tr>
         <td style="width: 75%;">
           <div class="bold">${index + 1}. ${med.medicamento.nombre}</div>
@@ -960,7 +694,7 @@ async generarContenidoPOSPendiente(formula: any): Promise<string> {
       </tr>
     `).join('');
 
-  return `
+    return `
     <div class="text-center bold title">FORMATO DE PENDIENTES</div>
     <div class="text-center bold subtitle">SISM - SUPLYMEDICAL</div>
     <div class="text-center" style="font-size: 10px;">Nit 900018045-5</div> 
@@ -1023,15 +757,18 @@ async generarContenidoPOSPendiente(formula: any): Promise<string> {
 
    
 
-    <div class="footer-note bold" style="margin-top: 15px;">
-      Este documento es válido hasta 90 días para hacer su reclamo.
-    </div>
+   
+
+    <div class="footer-note bold" style="margin-top: 15px; text-align: left;">
+  <div>Acepta el envío a domicilio: SI______ &nbsp;&nbsp;&nbsp; NO_______</div>
+  <div> <span style="font-weight: normal;"> Dirección: ${formula.paciente.direccion} ${formula.paciente.barrio}</span></div>
+</div>
     
     <div class="footer-note">
       Si quieres saber si tu pendiente ya está disponible, contáctanos a través de WhatsApp: <span class="bold">${bodega?.telefono ?? ''}</span>
     </div>
   `;
-}
+  }
 
   dividirEnLineas(texto: string, maxCaracteres: number): string[] {
     const palabras = texto.split(' '); // Divide el texto en palabras
@@ -1054,25 +791,25 @@ async generarContenidoPOSPendiente(formula: any): Promise<string> {
     return lineas;
   }
 
-async generarContenidoPOSEntrega(formula: any): Promise<string> {
-  const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
+  async generarContenidoPOSEntrega(formula: any): Promise<string> {
+    const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
 
-  const fechaSolicitud = new Date(formula.fecSolicitud);
-  const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(fechaSolicitud);
+    const fechaSolicitud = new Date(formula.fecSolicitud);
+    const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    }).format(fechaSolicitud);
 
-  const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(new Date());
+    const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    }).format(new Date());
 
-  const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
+    const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
 
-  const itemsHTML = formula.items
-    .filter((med: any) => med.totalEntregado > 0)
-    .map((med: any, index: number) => `
+    const itemsHTML = formula.items
+      .filter((med: any) => med.totalEntregado > 0)
+      .map((med: any, index: number) => `
       <tr>
         <td style="width: 75%;">
           <div class="bold">${index + 1}. ${med.medicamento.nombre}</div>
@@ -1082,7 +819,7 @@ async generarContenidoPOSEntrega(formula: any): Promise<string> {
       </tr>
     `).join('');
 
-  return `
+    return `
     <div class="text-center bold title">FORMATO DE ENTREGA</div>
     <div class="text-center bold subtitle">SISM - SUPLYMEDICAL</div>
     <div class="text-center" style="font-size: 10px;">Nit 900018045-5</div>
@@ -1091,8 +828,7 @@ async generarContenidoPOSEntrega(formula: any): Promise<string> {
     <div class="divider"></div>
 
     <table class="info-table">
-      <tr><td class="bold" style="width: 30%;">Nro:</td><td>${formula.idFormula}</td></tr>
-      <tr><td class="bold">Impresión:</td><td>${fechaimpresionFormateada}</td></tr>
+      <tr><td class="bold" style="width: 30%;">Nro:</td><td>${formula.idFormula}</td></tr>    
       <tr><td class="bold">Documento:</td><td>${formula.paciente.numDocumento}</td></tr>
       <tr><td class="bold">Paciente:</td><td>${nombrePaciente}</td></tr>
     </table>
@@ -1151,82 +887,9 @@ async generarContenidoPOSEntrega(formula: any): Promise<string> {
       ¡Recuerde! No los deje vencer.
     </div>
   `;
-}
-
-  /*
-
-  async generarContenidoPOSEntrega(formula: any): Promise<string> {
-    const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
-    const fechaSolicitud = new Date(formula.fecSolicitud);
-    const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
-    }).format(fechaSolicitud);
-
-    const fechaimpresion = new Date();
-    const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
-    }).format(fechaimpresion);
-
-    // Genera contenido QR: puedes cambiar esto a lo que desees codificar
-    //const qrTexto = `Entrega fórmula N° ${formula.idFormula} - Paciente: ${formula.paciente.numDocumento}`;
-    //const qrBase64 = await QRCode.toDataURL(qrTexto); 
-
-    return `
-    <pre style="font-family: Courier, monospace; font-size: 20px; font-weight: bold;">
-      FORMATO DE ENTREGA
-      SISM - SUPLYMEDICAL     
-${bodega?.direccion}
-Nro: ${formula.idFormula} 
-Impresión: ${fechaimpresionFormateada}
--------------------------------------
-Documento:${formula.paciente.numDocumento}  
-Paciente: ${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''}
-          ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}
--------------------------------------
-Dispensario:${bodega?.puntoEntrega}
-Funcionario:${formula.funcionariocreaformula}
-Entrega: ${fechaFormateada}
-Convenio:${formula.paciente.eps.nombre}
--------------------------------------
-  Detalle de los medicamentos
--------------------------------------
-${formula.items
-        .filter((med: any) => med.totalEntregado > 0) // Filtra solo los medicamentos con pendiente > 0
-        .map((med: any, index: number) => {
-          const numero = index + 1; // Enumerar medicamentos
-          const nombreDividido = this.dividirEnLineas(`${numero}. ${med.medicamento.nombre}`, 35); // Divide en líneas de 40 caracteres
-          return `${nombreDividido.join('\n')}
-    Presentación:  ${med.medicamento.forma.nombre}
-    Entregados.  : ${med.totalEntregado}`;
-        })
-        .join('\n')}
--------------------------------------
-
-
-Firma recibe:_________________________
-Documento :___________________________
-Parentesco:___________________________
-Celular   :___________________________
-
-
-Donar medicamentos,puede hacer la 
-diferencia en la vida de alguien. 
-Recuerde! no los deje vencer. 
-
-</pre>
-
-  `;
   }
-*/
 
-/*
-  async imprimirRecibo(): Promise<void> {
-    const contenido = await this.generarContenidoPOSRecibo(this.listaregistros);
-    // Crear un iframe oculto
+  private async imprimirHTML(contenido: string): Promise<void> {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'absolute';
     iframe.style.width = '0';
@@ -1238,158 +901,6 @@ Recuerde! no los deje vencer.
     if (doc) {
       doc.open();
       doc.write(`
-      <html>
-      <head>
-        <style>
-          @media print {
-            body {
-              font-family: 'Courier New', Courier, monospace;
-              font-size: 20px;
-              font-weight: bold;
-              margin: 2mm;
-              padding: 0;
-            }
-            pre {
-              font-size: 20px;
-              line-height: 1.5;
-              margin: 2mm;
-              padding: 0;
-            }
-          }
-        </style>
-      </head>
-      <body onload="window.print(); window.onafterprint = function() { window.close(); }">
-        ${contenido}
-      </body>
-      </html>
-    `);
-      doc.close();
-    }
-
-    setTimeout(() => {
-      document.body.removeChild(iframe);
-    }, 3000); // Se elimina el iframe después de imprimir
-  }
-
-
-
-  async generarContenidoPOSRecibo(formula: any): Promise<string> {
-    const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
-    const fechaSolicitud = new Date(formula.fecSolicitud);
-    const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
-    }).format(fechaSolicitud);
-
-    const fechaimpresion = new Date();
-    const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
-    }).format(fechaimpresion);
-
-
-    const valorCuota = formula.valorCM.toLocaleString('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      minimumFractionDigits: 2
-    });
-
-    // Genera contenido QR: puedes cambiar esto a lo que desees codificar
-    //const qrTexto = `Entrega fórmula N° ${formula.idFormula} - Paciente: ${formula.paciente.numDocumento}`;
-    //const qrBase64 = await QRCode.toDataURL(qrTexto); FORMATO DE ENTREGA
-
-    return `
-    <pre style="font-family: Courier, monospace; font-size: 20px; font-weight: bold;">
-        RECIBO DE CAJA  
-      SISM - SUPLYMEDICAL
-Nro: ${formula.idFormula}      
-${bodega?.direccion}
-Impresión: ${fechaimpresionFormateada}
--------------------------------------
-Documento:${formula.paciente.numDocumento}  
-Paciente: ${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''}
-          ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}
--------------------------------------
-Dispensario:${bodega?.puntoEntrega}
-Funcionario:${formula.funcionariocreaformula}
-Fecha: ${fechaFormateada}
-Convenio:${formula.paciente.eps.nombre}
--------------------------------------
-
-Valor Cuota Moderadora  
-Recaudada:   ${valorCuota}
-       
--------------------------------------
-
-</pre>
-
-  `;
-  }
-
-
-  async imprimirTirilla(): Promise<void> {
-    const contenido = await this.generarContenidoPOSTirilla(this.listaregistros);
-
-    // Crear un iframe oculto
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'absolute';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = 'none';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (doc) {
-      doc.open();
-      doc.write(`
-    <html>
-    <head>
-      <style>
-        @media print {
-          body {
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 20px;
-            font-weight: bold;
-            margin: 2mm;
-            padding: 0;
-          }
-          pre {
-            font-size: 20px;
-            line-height: 1.5;
-            margin: 2mm;
-            padding: 0;
-          }
-        }
-      </style>
-    </head>
-    <body onload="window.print(); window.onafterprint = function() { window.close(); }">
-      ${contenido}
-    </body>
-    </html>
-  `);
-      doc.close();
-    }
-
-    setTimeout(() => {
-      document.body.removeChild(iframe);
-    }, 3000); // Se elimina el iframe después de imprimir
-  }
-*/
-
-private async imprimirHTML(contenido: string): Promise<void> {
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'absolute';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = 'none';
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow?.document;
-  if (doc) {
-    doc.open();
-    doc.write(`
       <!DOCTYPE html>
       <html>
       <head>
@@ -1457,48 +968,48 @@ private async imprimirHTML(contenido: string): Promise<void> {
       </body>
       </html>
     `);
-    doc.close();
+      doc.close();
+    }
+
+    setTimeout(() => {
+      document.body.removeChild(iframe);
+    }, 3000);
   }
 
-  setTimeout(() => {
-    document.body.removeChild(iframe);
-  }, 3000);
-}
+  async imprimirRecibo(): Promise<void> {
+    const contenido = await this.generarContenidoPOSRecibo(this.listaregistros);
+    await this.imprimirHTML(contenido);
+  }
 
-async imprimirRecibo(): Promise<void> {
-  const contenido = await this.generarContenidoPOSRecibo(this.listaregistros);
-  await this.imprimirHTML(contenido);
-}
-
-async imprimirTirilla(): Promise<void> {
-  const contenido = await this.generarContenidoPOSTirilla(this.listaregistros);
-  await this.imprimirHTML(contenido);
-}
+  async imprimirTirilla(): Promise<void> {
+    const contenido = await this.generarContenidoPOSTirilla(this.listaregistros);
+    await this.imprimirHTML(contenido);
+  }
 
 
-async generarContenidoPOSRecibo(formula: any): Promise<string> {
-  const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
+  async generarContenidoPOSRecibo(formula: any): Promise<string> {
+    const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
 
-  const fechaSolicitud = new Date(formula.fecSolicitud);
-  const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(fechaSolicitud);
+    const fechaSolicitud = new Date(formula.fecSolicitud);
+    const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    }).format(fechaSolicitud);
 
-  const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(new Date());
+    const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true
+    }).format(new Date());
 
-  const valorCuota = (formula.valorCM ?? 0).toLocaleString('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: 0
-  });
+    const valorCuota = (formula.valorCM ?? 0).toLocaleString('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0
+    });
 
-  const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
+    const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
 
-  return `
+    return `
     <div class="text-center bold title">RECIBO DE CAJA</div>
     <div class="text-center bold subtitle">SISM - SUPLYMEDICAL</div>
     <div class="text-center" style="font-size: 10px;">Nit 900018045-5</div>
@@ -1551,73 +1062,24 @@ async generarContenidoPOSRecibo(formula: any): Promise<string> {
     </div>
 
   `;
-}
+  }
 
-/*
+
+
   async generarContenidoPOSTirilla(formula: any): Promise<string> {
     const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
+
     const fechaSolicitud = new Date(formula.fecSolicitud);
     const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
       day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
+      hour: '2-digit', minute: '2-digit', hour12: true
     }).format(fechaSolicitud);
 
-    const fechaimpresion = new Date();
-    const fechaimpresionFormateada = new Intl.DateTimeFormat('es-CO', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-      hour12: true
-    }).format(fechaimpresion);
+    const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
 
-    const detalleMedicamentos = this.generarTextoEntrega(formula);
+    const { itemsHTML, totalFormateado } = this.generarDetallePrefactura(formula);
 
     return `
-    <pre style="font-family: Courier, monospace; font-size: 20px; font-weight: bold;">
-  FORMATO DE PREFACTURA SISM
-       Nit 900018045-5      
-${bodega?.direccion}
-Nro: ${formula.idFormula}
-Fecha: ${fechaFormateada}
--------------------------------------
-Documento:${formula.paciente.numDocumento}  
-Paciente: ${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''}
-          ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}
--------------------------------------
-Dispensario:${bodega?.puntoEntrega}
-Funcionario:${formula.funcionariocreaformula}
-Convenio:${formula.paciente.eps.nombre}
--------------------------------------
-Detalle de (los) medicamento(s)
-Cantidad Valor Uni. Valor Total  
--------------------------------------
-${detalleMedicamentos}
--------------------------------------
-
-Firma    :___________________________
-Documento:___________________________
-
-
-</pre>
-  `;
-  }
-
-*/
-
-async generarContenidoPOSTirilla(formula: any): Promise<string> {
-  const bodega = await this.serviciobodega.getRegistroId(formula.idBodega).toPromise();
-
-  const fechaSolicitud = new Date(formula.fecSolicitud);
-  const fechaFormateada = new Intl.DateTimeFormat('es-CO', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true
-  }).format(fechaSolicitud);
-
-  const nombrePaciente = `${formula.paciente?.pNombre ?? ''} ${formula.paciente?.sNombre ?? ''} ${formula.paciente?.pApellido ?? ''} ${formula.paciente?.sApellido ?? ''}`.trim();
-
-  const { itemsHTML, totalFormateado } = this.generarDetallePrefactura(formula);
-
-  return `
     <div class="text-center bold title">FORMATO DE PREFACTURA</div>
     <div class="text-center bold subtitle">SISM</div>
     <div class="text-center" style="font-size: 10px;">Nit 900018045-5</div>
@@ -1689,31 +1151,32 @@ async generarContenidoPOSTirilla(formula: any): Promise<string> {
       ¡Su salud en buenas manos!.
     </div>
   `;
-}
+  }
 
-private generarDetallePrefactura(formula: any): { itemsHTML: string; totalFormateado: string } {
-  let total = 0;
+  private generarDetallePrefactura(formula: any): { itemsHTML: string; totalFormateado: string } {
+    let total = 0;
+    console.log(formula);
+    const itemsHTML = formula.items
+      .filter((med: any) => med.totalEntregado > 0)
+      .map((med: any) => {
+        const valorUnitario = med.importe / med.cantidad;
+        console.log(valorUnitario);
+        const subTotal = valorUnitario * med.totalEntregado;
+        total += subTotal;
 
-  const itemsHTML = formula.items
-    .filter((med: any) => med.totalEntregado > 0)
-    .map((med: any) => {
-      const valorUnitario = med.importe / med.cantidad;
-      const subTotal = valorUnitario * med.totalEntregado;
-      total += subTotal;
+        const valorUnitarioFormateado = valorUnitario.toLocaleString('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          minimumFractionDigits: 0
+        });
 
-      const valorUnitarioFormateado = valorUnitario.toLocaleString('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        minimumFractionDigits: 0
-      });
+        const subTotalFormateado = subTotal.toLocaleString('es-CO', {
+          style: 'currency',
+          currency: 'COP',
+          minimumFractionDigits: 0
+        });
 
-      const subTotalFormateado = subTotal.toLocaleString('es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        minimumFractionDigits: 0
-      });
-
-      return `
+        return `
         <tr>
           <td colspan="4" class="bold" style="padding-top: 4px;">${med.medicamento.nombre}</td>
         </tr>
@@ -1724,67 +1187,67 @@ private generarDetallePrefactura(formula: any): { itemsHTML: string; totalFormat
           <td class="text-right bold">${subTotalFormateado}</td>
         </tr>
       `;
-    })
-    .join('');
-
-  const totalFormateado = total.toLocaleString('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: 0
-  });
-
-  return { itemsHTML, totalFormateado };
-}
-
-
-
-/*
-  private generarTextoEntrega(formula: any): string {
-    let total = 0;
-
-    const resultado = formula.items
-      .filter((med: any) => med.totalEntregado > 0)
-      .map((med: any) => {
-        const valorUnitario = med.importe / med.cantidad;
-        const subTotal = valorUnitario * med.totalEntregado;
-        total += subTotal;
-
-        const nombreDividido = this.dividirEnLineas(
-          `${med.medicamento.nombre}`,
-          35
-        );
-
-        const valorUnitarioFormateado = valorUnitario.toLocaleString('es-CO', {
-          style: 'currency',
-          currency: 'COP',
-          minimumFractionDigits: 2
-        });
-
-        const subTotalFormateado = subTotal.toLocaleString('es-CO', {
-          style: 'currency',
-          currency: 'COP',
-          minimumFractionDigits: 2
-        });
-
-        // Alinear cada columna usando padStart
-        const cantidadStr = med.totalEntregado.toString().padStart(3, ' ');
-        const valorUnitarioStr = valorUnitarioFormateado.padStart(12, ' ');
-        const subTotalStr = subTotalFormateado.padStart(15, ' ');
-
-        return `${nombreDividido.join('')}\n${cantidadStr} ${valorUnitarioStr} ${subTotalStr}`;
       })
-      .join('\n\n');
+      .join('');
 
     const totalFormateado = total.toLocaleString('es-CO', {
       style: 'currency',
       currency: 'COP',
-      minimumFractionDigits: 2
+      minimumFractionDigits: 0
     });
 
-    return `${resultado}\n\n     TOTAL: ${totalFormateado}`;
+    return { itemsHTML, totalFormateado };
   }
 
-*/
+
+
+  /*
+    private generarTextoEntrega(formula: any): string {
+      let total = 0;
+  
+      const resultado = formula.items
+        .filter((med: any) => med.totalEntregado > 0)
+        .map((med: any) => {
+          const valorUnitario = med.importe / med.cantidad;
+          const subTotal = valorUnitario * med.totalEntregado;
+          total += subTotal;
+  
+          const nombreDividido = this.dividirEnLineas(
+            `${med.medicamento.nombre}`,
+            35
+          );
+  
+          const valorUnitarioFormateado = valorUnitario.toLocaleString('es-CO', {
+            style: 'currency',
+            currency: 'COP',
+            minimumFractionDigits: 2
+          });
+  
+          const subTotalFormateado = subTotal.toLocaleString('es-CO', {
+            style: 'currency',
+            currency: 'COP',
+            minimumFractionDigits: 2
+          });
+  
+          // Alinear cada columna usando padStart
+          const cantidadStr = med.totalEntregado.toString().padStart(3, ' ');
+          const valorUnitarioStr = valorUnitarioFormateado.padStart(12, ' ');
+          const subTotalStr = subTotalFormateado.padStart(15, ' ');
+  
+          return `${nombreDividido.join('')}\n${cantidadStr} ${valorUnitarioStr} ${subTotalStr}`;
+        })
+        .join('\n\n');
+  
+      const totalFormateado = total.toLocaleString('es-CO', {
+        style: 'currency',
+        currency: 'COP',
+        minimumFractionDigits: 2
+      });
+  
+      return `${resultado}\n\n     TOTAL: ${totalFormateado}`;
+    }
+  
+  */
   tieneAcceso(nivelRequerido: number): boolean {
     const nivelUsuario = Number(sessionStorage.getItem("nivel"));
     if (isNaN(nivelUsuario)) {
@@ -2310,15 +1773,15 @@ private generarDetallePrefactura(formula: any): { itemsHTML: string; totalFormat
 
   verArchivo() {
     if (!this.listaregistros?.urlFormula) {
-    Swal.fire({
-      icon: 'warning',
-      title: 'Sin soporte',
-      text: 'Esta fórmula no tiene un documento de soporte asociado.'
-    });
-    return;
-  }
+      Swal.fire({
+        icon: 'warning',
+        title: 'Sin soporte',
+        text: 'Esta fórmula no tiene un documento de soporte asociado.'
+      });
+      return;
+    }
 
-  window.open(this.listaregistros.urlFormula, '_blank');
+    window.open(this.listaregistros.urlFormula, '_blank');
   }
 
   public editarSoporte() {

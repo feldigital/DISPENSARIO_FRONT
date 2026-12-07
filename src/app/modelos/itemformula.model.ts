@@ -6,6 +6,7 @@ export class ItemFormulaI {
   idItem: number=NaN;
   medicamento!: MedicamentoI;
   cantidad: number = 1;
+  precioUnitario: number = 0.0; 
   importe: number=0.0;
   frecuencia:string="1 Cada 24 Horas";
 	duracion:string="0";
@@ -17,10 +18,16 @@ export class ItemFormulaI {
   entregaEfectiva: boolean  = true;
   items: Array<ItemFormulaEntregaI> = [];
   itemsMensaje: Array<HistorialMensajeI> = [];
-  precioAplicado: number = 0.0; // Guardaremos aquí el precio final decidido
+  //precioAplicado: number = 0.0; // Guardaremos aquí el precio final decidido
 
+  /*
   public calcularImporte(): number {
     return this.cantidad * this.precioAplicado;
+  }
+*/
+  
+  public calcularImporte(): number {
+    return this.cantidad * this.precioUnitario;
   }
 
   
